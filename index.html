@@ -1,4 +1,883 @@
-geometry.rotateX(-Math.PI / 2);
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Model D — AI Text-to-3D CAD & Slicer</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background-color: #070b14;
+      color: #e2e8f0;
+      font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    body { display: flex; flex-direction: column; }
+    .hidden { display: none !important; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(3, 7, 18, 0.92);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-card {
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 28px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    }
+    .modal-card.wide { max-width: 680px; }
+
+    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .logo-box {
+      width: 40px; height: 40px; border-radius: 11px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #070b14; font-weight: 900; font-size: 20px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    h2 { font-size: 20px; font-weight: 700; color: #fff; }
+    .subtext { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+    .form-group { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; font-weight: 500; }
+    input, select {
+      width: 100%;
+      background: #090e1a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #38bdf8; }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(90deg, #0ea5e9, #2563eb);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary:hover { filter: brightness(1.12); }
+    .btn-primary:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; }
+
+    .btn-emerald {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 11px;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      display: block;
+      text-align: center;
+    }
+    .btn-emerald:hover { background: #34d399; }
+    .btn-emerald.disabled { opacity: 0.4; pointer-events: none; }
+
+    .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    @media (max-width: 640px) { .service-grid { grid-template-columns: 1fr; } }
+    .service-card {
+      background: #090e1a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: left;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .service-card:hover { border-color: #38bdf8; background: #11192e; }
+    .service-card.green:hover { border-color: #10b981; }
+    .service-card h3 { font-size: 16px; color: #fff; margin: 8px 0 3px; }
+    .service-card .tag-blue { font-size: 12px; color: #38bdf8; font-weight: 600; }
+    .service-card .tag-green { font-size: 12px; color: #10b981; font-weight: 600; }
+    .service-card p { font-size: 12px; color: #94a3b8; line-height: 1.45; margin-top: 8px; }
+    .service-card .foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid #1e293b; font-size: 11px; font-weight: 700; color: #7dd3fc; }
+    .service-card.green .foot { color: #6ee7b7; }
+
+    .setup-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid #1e293b; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+
+    /* Header */
+    header {
+      height: 62px;
+      padding: 0 22px;
+      background: #090e1a;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .brand-title { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
+    .brand-title span { color: #38bdf8; }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .badge.green {
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .pill-btn {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #7dd3fc;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill-btn:hover { background: #1e293b; }
+
+    /* 3-Column Workspace */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr 340px;
+      gap: 14px;
+      padding: 14px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    @media (max-width: 1024px) {
+      main { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 11px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
+    .panel-title.green { color: #10b981; }
+    .link-btn { background: none; border: none; color: #94a3b8; font-size: 12px; cursor: pointer; }
+    .link-btn:hover { color: #fff; }
+
+    /* Chat */
+    #chatMessages {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #chatMessages::-webkit-scrollbar { width: 6px; }
+    #chatMessages::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    .msg-ai {
+      background: #090e1a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin-right: 12px;
+    }
+    .msg-user {
+      background: rgba(14, 165, 233, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #fff;
+      margin-left: 24px;
+      align-self: flex-end;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+    .send-btn {
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #070b14;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .send-btn:disabled { opacity: 0.5; }
+
+    /* 3D Viewport */
+    .viewport-panel {
+      position: relative;
+      background: #090f1d;
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      border-radius: 16px;
+      overflow: hidden;
+      height: 100%;
+      min-height: 360px;
+    }
+    .viewport-bar {
+      position: absolute;
+      top: 12px; left: 12px; right: 12px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+    .status-chip {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .wire-btn {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #334155;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+    #loadingOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: rgba(7, 11, 20, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .spinner {
+      width: 40px; height: 40px;
+      border: 4px solid #38bdf8;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #canvasContainer { width: 100%; height: 100%; }
+
+    /* Right Panel */
+    .right-scroll { overflow-y: auto; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .rec-box {
+      background: rgba(12, 74, 110, 0.25);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 12px;
+    }
+    .rec-title { font-size: 11px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
+    .rec-text { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+
+    .stats-card {
+      background: #090e1a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 12px;
+    }
+    .stat-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .stat-label { color: #94a3b8; }
+    .stat-val { font-weight: 600; color: #f1f5f9; text-align: right; }
+    .stat-val.green { color: #34d399; }
+    .stat-val.amber { color: #fbbf24; }
+    .price-row {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .total-price { font-size: 20px; font-weight: 800; color: #38bdf8; }
+    .green-info {
+      background: rgba(6, 78, 59, 0.28);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- POPUP 1: LOGIN MODAL -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="brand-row">
+        <div class="logo-box">D</div>
+        <div>
+          <h2>Добредојде во MODEL D</h2>
+          <p class="subtext">Најави се за пристап до AI 3D CAD & Slicer</p>
+        </div>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Име и Презиме</label>
+          <input id="loginName" type="text" required placeholder="Пр. Јован Тасевски" />
+        </div>
+        <div class="form-group">
+          <label>Е-пошта или Телефон</label>
+          <input id="loginContact" type="text" required placeholder="jovan@email.com / 07X XXX XXX" />
+        </div>
+        <button type="submit" class="btn-primary">Продолжи кон избор на услуга &rarr;</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP 2: SERVICE SELECTION MODAL -->
+  <div id="serviceModal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div style="text-align:center;">
+        <span class="badge">Чекор 2 од 2</span>
+        <h2 style="margin-top:8px;">Одбери начин на користење</h2>
+        <p class="subtext">Како сакаш да го користиш Model D денес?</p>
+      </div>
+
+      <div class="service-grid">
+        <button type="button" class="service-card" onclick="selectService('full')">
+          <div>
+            <div style="font-size:24px;">📦</div>
+            <h3>Целосна услуга</h3>
+            <div class="tag-blue">Text &rarr; 3D Печатен предмет</div>
+            <p>Ние го генерираме 3D моделот, го проверуваме, го сечеме и ти го доставуваме готов испринтан физички предмет.</p>
+          </div>
+          <div class="foot">Вклучува: Цена во денари + Директна нарачка &rarr;</div>
+        </button>
+
+        <button type="button" class="service-card green" onclick="openSoftwareSetup()">
+          <div>
+            <div style="font-size:24px;">⚙️</div>
+            <h3>Само Софтвер</h3>
+            <div class="tag-green">За сопствен 3D печатач (DIY)</div>
+            <p>Персонализирај го според твојот 3D печатач и Slicer. Добиваш готов STL фајл и точни Slicer параметри за печатење.</p>
+          </div>
+          <div class="foot">Вклучува: Slicer подесувања + STL Download &rarr;</div>
+        </button>
+      </div>
+
+      <div id="softwareSetupBox" class="setup-box hidden">
+        <div style="font-size:13px; font-weight:700; color:#34d399;">Персонализација на твојот 3D печатач и Slicer</div>
+        <div class="setup-grid">
+          <div>
+            <label>Големина на печатач (Build Volume)</label>
+            <select id="printerSizeSelect">
+              <option value="180x180x180">Мал (180 &times; 180 &times; 180 mm — Prusa Mini / A1 Mini)</option>
+              <option value="220x220x250" selected>Стандарден (220 &times; 220 &times; 250 mm — Ender 3 / Prusa MK3/MK4)</option>
+              <option value="256x256x256">Среден (256 &times; 256 &times; 256 mm — Bambu Lab P1S / X1C)</option>
+              <option value="300x300x400">Голем (300 &times; 300 &times; 400 mm — CR-10 / Sidewinder)</option>
+              <option value="400x400x400">XL Индустриски (400 &times; 400 &times; 400 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label>Кој Slicer софтвер го користиш?</label>
+            <select id="slicerSelect">
+              <option value="PrusaSlicer">PrusaSlicer</option>
+              <option value="UltiMaker Cura">UltiMaker Cura</option>
+              <option value="Bambu Studio">Bambu Studio</option>
+              <option value="OrcaSlicer">OrcaSlicer</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn-emerald" onclick="confirmSoftwareMode()">Зачувај подесувања и започни &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER MODAL -->
+  <div id="orderModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 style="font-size:18px;">Потврди 3D Нарачка</h2>
+      <p class="subtext" style="margin-bottom:14px;">Проверениот Watertight STL фајл ќе биде испратен на производство.</p>
+      <div class="form-group">
+        <label>Име и Презиме</label>
+        <input id="orderName" type="text" />
+      </div>
+      <div class="form-group">
+        <label>Телефон / Контакт</label>
+        <input id="orderContact" type="text" />
+      </div>
+      <div class="stats-card" style="margin-bottom:14px;">
+        <div class="stat-row">
+          <span class="stat-label">Вкупно за плаќање:</span>
+          <span id="orderModalPrice" style="font-weight:800; color:#38bdf8; font-size:16px;">0 ден.</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button type="button" class="pill-btn" style="flex:1; border-radius:10px; padding:10px;" onclick="closeOrderModal()">Откажи</button>
+        <button type="button" class="btn-primary" style="flex:1;" onclick="submitOrder()">Потврди нарачка</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <div class="logo-box" style="width:34px; height:34px; font-size:17px;">D</div>
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="brand-title">MODEL <span>D</span></span>
+          <span id="modeBadge" class="badge">Целосна услуга</span>
+        </div>
+        <div style="font-size:11px; color:#94a3b8;">AI Generative CAD & Automated 3D Print Pipeline</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span id="userBadge" style="font-size:12px; color:#cbd5e1;"></span>
+      <button class="pill-btn" onclick="openServiceSwitcher()">Смени режим</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main>
+    <!-- LEFT: CHAT -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">1. AI Инженер Консултант</span>
+        <button class="link-btn" onclick="resetChat()">Нов модел</button>
+      </div>
+
+      <div id="chatMessages">
+        <div class="msg-ai">
+          Добредојде во <strong style="color:#38bdf8;">Model D</strong>! Опиши што сакаш да испринташ. Ако фалат димензии или намена, ќе те прашам за да гарантирам 100% физички исправен 3D модел.
+        </div>
+      </div>
+
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Пр. Чаша 250ml за кафе..." />
+        <button type="submit" id="sendBtn" class="send-btn">Прати</button>
+      </form>
+    </section>
+
+    <!-- CENTER: 3D VIEWPORT -->
+    <section class="viewport-panel">
+      <div class="viewport-bar">
+        <span id="viewerStatus" class="status-chip">Чекам 3D модел...</span>
+        <button class="wire-btn" onclick="toggleWireframe()">Wireframe</button>
+      </div>
+
+      <div id="loadingOverlay" class="hidden">
+        <div class="spinner"></div>
+        <p style="font-size:12px; color:#7dd3fc;">Генерирам 3D модел, проверувам физика и сечам во PrusaSlicer...</p>
+      </div>
+
+      <div id="canvasContainer"></div>
+    </section>
+
+    <!-- RIGHT: ANALYSIS & ACTIONS -->
+    <section class="panel">
+      <div class="panel-header">
+        <span id="rightPanelTitle" class="panel-title">2. Slicer Анализа & Цена</span>
+      </div>
+
+      <div class="right-scroll">
+        <div>
+          <div class="rec-box">
+            <div class="rec-title">AI Препорака за материјал: <span id="recMaterialBadge" style="color:#fff;">—</span></div>
+            <div id="materialReasonText" class="rec-text">
+              AI препораката за соодветна пластика ќе се појави овде откако ќе го опишете предметот.
+            </div>
+          </div>
+
+          <!-- FULL SERVICE PANEL -->
+          <div id="fullServicePanel" style="display:flex; flex-direction:column; gap:12px;">
+            <div>
+              <label>Вид на пластика (Филамент)</label>
+              <select id="materialSelect" onchange="recalculatePrice()">
+                <option value="PLA">PLA (Стандардна, еколошка)</option>
+                <option value="PETG">PETG (Цврста, отпорна на влага и топлина)</option>
+                <option value="ABS">ABS (Индустриска, висока температура)</option>
+                <option value="TPU">TPU (Флексибилна, гумена)</option>
+              </select>
+            </div>
+
+            <div class="stats-card">
+              <div class="stat-row"><span class="stat-label">Физика & Supports:</span><span id="statPhysics" class="stat-val green">—</span></div>
+              <div class="stat-row"><span class="stat-label">Димензии (mm):</span><span id="statDimensions" class="stat-val">—</span></div>
+              <div class="stat-row"><span class="stat-label">Потрошен материјал:</span><span id="statGrams" class="stat-val">0 g</span></div>
+              <div class="stat-row"><span class="stat-label">Проценето време:</span><span id="statTime" class="stat-val">—</span></div>
+              <div class="stat-row"><span class="stat-label">Трошок пластика:</span><span id="statMatCost" class="stat-val">0 ден.</span></div>
+              <div class="price-row">
+                <span style="font-weight:700; color:#fff;">Крајна цена:</span>
+                <span id="statTotalPrice" class="total-price">0 ден.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- SOFTWARE ONLY PANEL -->
+          <div id="softwareOnlyPanel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="green-info">
+              <div class="stat-row"><span class="stat-label">Твој Slicer:</span><span id="activeSlicerLabel" class="stat-val green">PrusaSlicer</span></div>
+              <div class="stat-row"><span class="stat-label">Твој Печатач:</span><span id="activePrinterLabel" class="stat-val">220x220x250 mm</span></div>
+              <div class="stat-row"><span class="stat-label">Собира на плоча:</span><span id="bedFitStatus" class="stat-val green">Чекам модел...</span></div>
+            </div>
+
+            <div class="stats-card">
+              <div style="font-size:11px; font-weight:700; color:#34d399; text-transform:uppercase;">Точни Slicer Подесувања</div>
+              <div class="stat-row"><span class="stat-label">Layer Height:</span><span id="setLayerHeight" class="stat-val">0.20 mm</span></div>
+              <div class="stat-row"><span class="stat-label">Infill (Исполнетост):</span><span id="setInfill" class="stat-val">20% (Gyroid)</span></div>
+              <div class="stat-row"><span class="stat-label">Ѕидови (Perimeters):</span><span id="setWalls" class="stat-val">3 (1.2 mm)</span></div>
+              <div class="stat-row"><span class="stat-label">Supports (Потпори):</span><span id="setSupports" class="stat-val amber">Auto</span></div>
+              <div class="stat-row"><span class="stat-label">Nozzle Temp:</span><span id="setNozzle" class="stat-val">210°C</span></div>
+              <div class="stat-row"><span class="stat-label">Bed Temp:</span><span id="setBed" class="stat-val">60°C</span></div>
+              <div class="stat-row"><span class="stat-label">Брзина / Adhesion:</span><span id="setSpeedAdhesion" class="stat-val">50 mm/s / Brim</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <button id="orderBtn" class="btn-primary" disabled onclick="openOrderModal()">Порачај 3D Печатење</button>
+          <a id="downloadStlBtn" href="#" download class="btn-emerald disabled hidden">⬇ Спушти STL фајл</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const BACKEND_URL = "https://modeld-production.up.railway.app";
+    const MATERIAL_RATES = { PLA: 1.5, PETG: 1.8, ABS: 1.7, TPU: 2.6 };
+
+    let userState = {
+      name: "",
+      contact: "",
+      serviceMode: "full",
+      printerBed: "220x220x250",
+      slicerSoftware: "PrusaSlicer"
+    };
+
+    let chatHistory = [];
+    let currentModelData = null;
+
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      userState.name = document.getElementById("loginName").value.trim();
+      userState.contact = document.getElementById("loginContact").value.trim();
+      document.getElementById("userBadge").textContent = `👤 ${userState.name}`;
+      document.getElementById("orderName").value = userState.name;
+      document.getElementById("orderContact").value = userState.contact;
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("serviceModal").classList.remove("hidden");
+    });
+
+    function openServiceSwitcher() {
+      document.getElementById("softwareSetupBox").classList.add("hidden");
+      document.getElementById("serviceModal").classList.remove("hidden");
+    }
+
+    function openSoftwareSetup() {
+      document.getElementById("softwareSetupBox").classList.remove("hidden");
+    }
+
+    function selectService(mode) {
+      userState.serviceMode = mode;
+      document.getElementById("serviceModal").classList.add("hidden");
+      applyServiceModeUI();
+    }
+
+    function confirmSoftwareMode() {
+      userState.serviceMode = "software";
+      userState.printerBed = document.getElementById("printerSizeSelect").value;
+      userState.slicerSoftware = document.getElementById("slicerSelect").value;
+      document.getElementById("serviceModal").classList.add("hidden");
+      applyServiceModeUI();
+    }
+
+    function applyServiceModeUI() {
+      const badge = document.getElementById("modeBadge");
+      const title = document.getElementById("rightPanelTitle");
+      const fullPanel = document.getElementById("fullServicePanel");
+      const softPanel = document.getElementById("softwareOnlyPanel");
+      const orderBtn = document.getElementById("orderBtn");
+      const dlBtn = document.getElementById("downloadStlBtn");
+
+      if (userState.serviceMode === "software") {
+        badge.textContent = `Само Софтвер (${userState.slicerSoftware})`;
+        badge.className = "badge green";
+        title.textContent = "2. Slicer Подесувања & STL";
+        title.className = "panel-title green";
+        fullPanel.classList.add("hidden");
+        softPanel.classList.remove("hidden");
+        orderBtn.classList.add("hidden");
+        dlBtn.classList.remove("hidden");
+        document.getElementById("activeSlicerLabel").textContent = userState.slicerSoftware;
+        document.getElementById("activePrinterLabel").textContent = userState.printerBed + " mm";
+        checkBedFit();
+      } else {
+        badge.textContent = "Целосна услуга";
+        badge.className = "badge";
+        title.textContent = "2. Slicer Анализа & Цена";
+        title.className = "panel-title";
+        softPanel.classList.add("hidden");
+        fullPanel.classList.remove("hidden");
+        dlBtn.classList.add("hidden");
+        orderBtn.classList.remove("hidden");
+      }
+    }
+
+    function checkBedFit() {
+      if (!currentModelData || !currentModelData.stats) return;
+      const dims = currentModelData.stats.dimensions_mm;
+      const bed = userState.printerBed.split("x").map(Number);
+      const fits = dims[0] <= bed[0] && dims[1] <= bed[1] && dims[2] <= bed[2];
+      const fitEl = document.getElementById("bedFitStatus");
+      if (fits) {
+        fitEl.textContent = `✅ Да (${dims.join("×")} mm)`;
+        fitEl.style.color = "#34d399";
+      } else {
+        fitEl.textContent = `⚠️ Преголемо (${dims.join("×")} mm)`;
+        fitEl.style.color = "#fb7185";
+      }
+    }
+
+    function appendMessage(role, text) {
+      const container = document.getElementById("chatMessages");
+      const div = document.createElement("div");
+      div.className = role === "user" ? "msg-user" : "msg-ai";
+      div.textContent = text;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function resetChat() {
+      chatHistory = [];
+      currentModelData = null;
+      document.getElementById("chatMessages").innerHTML =
+        '<div class="msg-ai">Нов проект! Опиши што сакаш да креираме со димензии и намена.</div>';
+      document.getElementById("viewerStatus").textContent = "Чекам 3D модел...";
+      document.getElementById("orderBtn").disabled = true;
+      document.getElementById("downloadStlBtn").classList.add("disabled");
+    }
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      appendMessage("user", text);
+      chatHistory.push({ role: "user", content: text });
+
+      const overlay = document.getElementById("loadingOverlay");
+      const sendBtn = document.getElementById("sendBtn");
+      overlay.classList.remove("hidden");
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/generate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            history: chatHistory,
+            service_mode: userState.serviceMode,
+            printer_bed: userState.printerBed,
+            slicer_software: userState.slicerSoftware
+          })
+        });
+
+        const data = await res.json();
+        appendMessage("assistant", data.message || "Готово!");
+        chatHistory.push({ role: "assistant", content: data.message || "" });
+
+        if (data.status === "ready") {
+          currentModelData = data;
+          updateRightPanels(data);
+          loadSTLModel(`${BACKEND_URL}${data.stl_url}`);
+        }
+      } catch (err) {
+        appendMessage("assistant", "Грешка при поврзување со серверот. Пробај повторно.");
+      } finally {
+        overlay.classList.add("hidden");
+        sendBtn.disabled = false;
+      }
+    });
+
+    function updateRightPanels(data) {
+      document.getElementById("recMaterialBadge").textContent = data.recommended_material || "PLA";
+      document.getElementById("materialReasonText").textContent = data.material_reason || "";
+      document.getElementById("materialSelect").value = data.recommended_material || "PLA";
+
+      const stats = data.stats || {};
+      document.getElementById("statPhysics").textContent = stats.is_watertight ? "Watertight OK" : "Repaired OK";
+      document.getElementById("statDimensions").textContent = (stats.dimensions_mm || []).join(" × ");
+      document.getElementById("statGrams").textContent = `${stats.grams || 0} g`;
+      document.getElementById("statTime").textContent = stats.print_time || "—";
+
+      recalculatePrice();
+      document.getElementById("orderBtn").disabled = false;
+
+      const s = data.slicer_settings || {};
+      document.getElementById("setLayerHeight").textContent = s.layer_height || "0.20 mm";
+      document.getElementById("setInfill").textContent = s.infill || "20% (Gyroid)";
+      document.getElementById("setWalls").textContent = s.walls || "3 (1.2 mm)";
+      document.getElementById("setSupports").textContent = s.supports || "Auto";
+      document.getElementById("setNozzle").textContent = s.nozzle_temp || "210°C";
+      document.getElementById("setBed").textContent = s.bed_temp || "60°C";
+      document.getElementById("setSpeedAdhesion").textContent = `${s.print_speed || "50 mm/s"} / ${s.adhesion || "Brim"}`;
+
+      checkBedFit();
+
+      const dlBtn = document.getElementById("downloadStlBtn");
+      dlBtn.href = `${BACKEND_URL}${data.stl_url}`;
+      dlBtn.setAttribute("download", `ModelD_${data.model_id}.stl`);
+      dlBtn.classList.remove("disabled");
+    }
+
+    function recalculatePrice() {
+      if (!currentModelData || !currentModelData.stats) return;
+      const mat = document.getElementById("materialSelect").value;
+      const grams = Math.max(currentModelData.stats.grams || 0, 1.5);
+      const matCost = Math.max(Math.round(grams * (MATERIAL_RATES[mat] || 1.5)), 10);
+      const total = Math.max(Math.round(matCost * 3), 150);
+      document.getElementById("statMatCost").textContent = `${matCost} ден.`;
+      document.getElementById("statTotalPrice").textContent = `${total} ден.`;
+      document.getElementById("orderModalPrice").textContent = `${total} ден.`;
+    }
+
+    function openOrderModal() { document.getElementById("orderModal").classList.remove("hidden"); }
+    function closeOrderModal() { document.getElementById("orderModal").classList.add("hidden"); }
+
+    async function submitOrder() {
+      if (!currentModelData) return;
+      const mat = document.getElementById("materialSelect").value;
+      const totalText = document.getElementById("statTotalPrice").textContent.replace(" ден.", "");
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/order`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model_id: currentModelData.model_id,
+            material: mat,
+            customer_name: document.getElementById("orderName").value,
+            customer_contact: document.getElementById("orderContact").value,
+            total_price_mkd: parseFloat(totalText) || 0
+          })
+        });
+        const data = await res.json();
+        closeOrderModal();
+        appendMessage("assistant", `✅ ${data.message}`);
+      } catch (e) {
+        alert("Грешка при испраќање на нарачката.");
+      }
+    }
+
+    // Three.js Viewer
+    let scene, camera, renderer, controls, currentMesh, isWireframe = false;
+
+    function init3D() {
+      const container = document.getElementById("canvasContainer");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090f1d);
+
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
+      camera.position.set(120, 100, 120);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      scene.add(new THREE.GridHelper(220, 22, 0x1e293b, 0x0f172a));
+      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+
+      const dir1 = new THREE.DirectionalLight(0x38bdf8, 0.9);
+      dir1.position.set(100, 200, 100);
+      scene.add(dir1);
+
+      const dir2 = new THREE.DirectionalLight(0xffffff, 0.5);
+      dir2.position.set(-100, 100, -100);
+      scene.add(dir2);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      animate();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function loadSTLModel(url) {
+      document.getElementById("viewerStatus").textContent = "Вчитувам 3D модел...";
+      const loader = new THREE.STLLoader();
+      loader.load(url, (geometry) => {
+        if (currentMesh) scene.remove(currentMesh);
+
+        geometry.rotateX(-Math.PI / 2);
         geometry.computeBoundingBox();
         const box = geometry.boundingBox;
         const centerX = (box.max.x + box.min.x) / 2;
@@ -14,3 +893,17 @@ geometry.rotateX(-Math.PI / 2);
 
         currentMesh = new THREE.Mesh(geometry, material);
         scene.add(currentMesh);
+
+        document.getElementById("viewerStatus").textContent = "3D Моделот е подготвен (Ротирај со глувче)";
+      });
+    }
+
+    function toggleWireframe() {
+      isWireframe = !isWireframe;
+      if (currentMesh) currentMesh.material.wireframe = isWireframe;
+    }
+
+    init3D();
+  </script>
+</body>
+</html>
