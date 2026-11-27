@@ -4,340 +4,586 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Model D — AI Text-to-3D CAD & Slicer</title>
-  <link rel="icon" type="image/png" href="logo.png" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <script src="[https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js](https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js](https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js)"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js](https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js)"></script>
   <style>
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: #050811; }
-    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
-    .brand-gradient {
-      background: linear-gradient(135deg, #22d3ee 0%, #3b82f6 50%, #9333ea 100%);
+    html, body {
+      height: 100%;
+      margin: 0;
+      background-color: #070b14;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
     }
-    .brand-text-gradient {
-      background: linear-gradient(135deg, #22d3ee 0%, #60a5fa 50%, #a855f7 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+    #chatMessages {
+      flex: 1 1 0%;
+      min-height: 0;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    #chatMessages::-webkit-scrollbar {
+      width: 6px;
+    }
+    #chatMessages::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+      border-radius: 4px;
+    }
+    #chatMessages::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    #chatMessages::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      backdrop-filter: blur(12px);
     }
   </style>
 </head>
-<body class="bg-[#050811] text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
+<body class="flex flex-col h-screen">
 
-  <!-- Header -->
-  <header class="h-16 border-b border-slate-800/80 bg-[#080c17] px-6 flex items-center justify-between">
-    <div class="flex items-center gap-3.5">
-      <img src="logo.png" alt="Model D Logo" class="w-10 h-10 rounded-xl object-contain bg-black p-1 border border-slate-800 shadow-lg shadow-blue-500/10" />
-      <div>
-        <div class="font-extrabold tracking-wider text-xl flex items-center gap-2">
-          <span>MODEL <span class="brand-text-gradient">D</span></span>
+  <!-- POPUP 1: LOGIN MODAL -->
+  <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+    <div class="glass-panel max-w-md w-full rounded-2xl p-7 shadow-2xl border border-sky-500/30">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-xl">D</div>
+        <div>
+          <h2 class="text-xl font-bold text-white tracking-wide">Добредојде во MODEL D</h2>
+          <p class="text-xs text-slate-400">Најави се за пристап до AI 3D CAD & Slicer</p>
         </div>
-        <p class="text-[11px] text-slate-400 -mt-1">AI Generative CAD & Automated 3D Print Pipeline</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4 mt-5">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Име и Презиме</label>
+          <input id="loginName" type="text" required placeholder="Пр. Јован Тасевски"
+            class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Е-пошта или Телефон</label>
+          <input id="loginContact" type="text" required placeholder="jovan@email.com / 07X XXX XXX"
+            class="w-full rounded-xl bg-slate-900/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none" />
+        </div>
+        <button type="submit"
+          class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-semibold text-sm shadow-lg shadow-sky-500/25 transition">
+          Продолжи кон избор на услуга &rarr;
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP 2: SERVICE SELECTION MODAL -->
+  <div id="serviceModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+    <div class="glass-panel max-w-2xl w-full rounded-2xl p-7 shadow-2xl border border-sky-500/30">
+      <div class="text-center mb-6">
+        <span class="px-3 py-1 rounded-full text-xs bg-sky-500/15 text-sky-300 border border-sky-400/30">Чекор 2 од 2</span>
+        <h2 class="text-2xl font-bold text-white mt-2">Одбери начин на користење</h2>
+        <p class="text-sm text-slate-400 mt-1">Како сакаш да го користиш Model D денес?</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- OPTION A: FULL SERVICE -->
+        <button type="button" onclick="selectService('full')"
+          class="text-left p-5 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700 hover:border-sky-400 transition group flex flex-col justify-between">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">📦</div>
+            <h3 class="text-lg font-bold text-white">Целосна услуга</h3>
+            <p class="text-xs text-sky-400 font-medium mt-0.5">Text &rarr; 3D Печатен предмет</p>
+            <p class="text-xs text-slate-400 mt-3 leading-relaxed">
+              Ние го генерираме 3D моделот, го проверуваме, го сечеме и ти го доставуваме готов испринтан физички предмет.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-sky-300 font-semibold">
+            Вклучува: Цена во денари + Директна нарачка &rarr;
+          </div>
+        </button>
+
+        <!-- OPTION B: SOFTWARE ONLY -->
+        <button type="button" onclick="openSoftwareSetup()"
+          class="text-left p-5 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-700 hover:border-emerald-400 transition group flex flex-col justify-between">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition">⚙️</div>
+            <h3 class="text-lg font-bold text-white">Само Софтвер</h3>
+            <p class="text-xs text-emerald-400 font-medium mt-0.5">За сопствен 3D печатач (DIY)</p>
+            <p class="text-xs text-slate-400 mt-3 leading-relaxed">
+              Персонализирај го според твојот 3D печатач и Slicer. Добиваш готов STL фајл и точни Slicer параметри за печатење.
+            </p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 text-xs text-emerald-300 font-semibold">
+            Вклучува: Slicer подесувања + STL Download &rarr;
+          </div>
+        </button>
+      </div>
+
+      <!-- SOFTWARE PERSONALIZATION FORM (HIDDEN INITIALLY) -->
+      <div id="softwareSetupBox" class="hidden mt-6 pt-5 border-t border-slate-800 space-y-4">
+        <h4 class="text-sm font-bold text-emerald-400">Персонализација на твојот 3D печатач и Slicer</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Големина на печатач (Build Volume)</label>
+            <select id="printerSizeSelect"
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none">
+              <option value="180x180x180">Мал (180 &times; 180 &times; 180 mm — Prusa Mini / A1 Mini)</option>
+              <option value="220x220x250" selected>Стандарден (220 &times; 220 &times; 250 mm — Ender 3 / Prusa MK3/MK4)</option>
+              <option value="256x256x256">Среден (256 &times; 256 &times; 256 mm — Bambu Lab P1S / X1C)</option>
+              <option value="300x300x400">Голем (300 &times; 300 &times; 400 mm — CR-10 / Sidewinder)</option>
+              <option value="400x400x400">XL Индустриски (400 &times; 400 &times; 400 mm)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Кој Slicer софтвер го користиш?</label>
+            <select id="slicerSelect"
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none">
+              <option value="PrusaSlicer">PrusaSlicer</option>
+              <option value="UltiMaker Cura">UltiMaker Cura</option>
+              <option value="Bambu Studio">Bambu Studio</option>
+              <option value="OrcaSlicer">OrcaSlicer</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" onclick="confirmSoftwareMode()"
+          class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+          Зачувај подесувања и започни &rarr;
+        </button>
       </div>
     </div>
+  </div>
+
+  <!-- ORDER MODAL (FOR FULL SERVICE) -->
+  <div id="orderModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="glass-panel max-w-md w-full rounded-2xl p-6 border border-sky-500/30">
+      <h3 class="text-lg font-bold text-white mb-1">Потврди 3D Нарачка</h3>
+      <p class="text-xs text-slate-400 mb-4">Проверениот Watertight STL фајл ќе биде испратен на производство.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Име и Презиме</label>
+          <input id="orderName" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Телефон / Контакт</label>
+          <input id="orderContact" type="text" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex justify-between items-center text-sm">
+          <span class="text-slate-400">Вкупно за плаќање:</span>
+          <span id="orderModalPrice" class="font-bold text-sky-400 text-base">0 ден.</span>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeOrderModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Откажи</button>
+          <button type="button" onclick="submitOrder()" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-bold text-slate-950">Потврди нарачка</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="h-16 px-6 border-b border-slate-800/90 bg-slate-950/90 flex items-center justify-between shrink-0">
     <div class="flex items-center gap-3">
-      <span id="serverStatus" class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-800 px-3.5 py-1.5 rounded-full">
-        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-        PrusaSlicer + CAD Engine
-      </span>
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center font-black text-slate-950 text-lg">D</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-extrabold tracking-wider text-white text-base">MODEL <span class="text-sky-400">D</span></span>
+          <span id="modeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30">Целосна услуга</span>
+        </div>
+        <p class="text-[11px] text-slate-400">AI Generative CAD & Automated 3D Print Pipeline</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <span id="userBadge" class="hidden md:inline-block text-xs text-slate-300 bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800"></span>
+      <button onclick="openServiceSwitcher()" class="text-xs px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700 transition">
+        Смени режим
+      </button>
     </div>
   </header>
 
-  <!-- 3-Column Workspace -->
-  <main class="flex-1 grid grid-cols-12 overflow-hidden">
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 min-h-0 overflow-hidden">
 
-    <!-- ЛЕВО: AI Инженер Chatbox -->
-    <section class="col-span-3 border-r border-slate-800/80 flex flex-col bg-[#080c17]/90">
-      <div class="p-4 border-b border-slate-800/80 flex items-center justify-between">
-        <span class="font-semibold text-sm text-cyan-400">1. AI Инженер Консултант</span>
-        <button id="resetChatBtn" class="text-xs text-slate-400 hover:text-white transition">Нов модел</button>
+    <!-- LEFT COLUMN: AI ENGINEER CHAT (FIXED SCROLLING) -->
+    <section class="lg:col-span-3 glass-panel rounded-2xl p-4 flex flex-col h-full min-h-0 overflow-hidden">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+        <h2 class="text-sm font-bold text-sky-400">1. AI Инженер Консултант</h2>
+        <button onclick="resetChat()" class="text-xs text-slate-400 hover:text-white transition">Нов модел</button>
       </div>
-      <div id="chatBox" class="flex-1 p-4 overflow-y-auto space-y-3 text-sm">
-        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl text-slate-200 leading-relaxed">
-          Добредојде во <strong class="text-cyan-400">Model D</strong>! Опиши што сакаш да испринташ. Ако фалат димензии или намена, ќе те прашам за да гарантирам 100% физички исправен 3D модел.
+
+      <div id="chatMessages" class="space-y-3 pr-1">
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs leading-relaxed text-slate-200">
+          Добредојде во <span class="text-sky-400 font-bold">Model D</span>! Опиши што сакаш да испринташ. Ако фалат димензии или намена, ќе те прашам за да гарантирам 100% физички исправен 3D модел.
         </div>
       </div>
-      <form id="chatForm" class="p-3.5 border-t border-slate-800/80 flex gap-2 bg-[#060913]">
-        <input id="userInput" type="text" placeholder="Пр. Чаша 250ml за кафе..." required
-          class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-cyan-400 transition" />
+
+      <form id="chatForm" class="mt-3 pt-3 border-t border-slate-800 flex gap-2 shrink-0">
+        <input id="chatInput" type="text" placeholder="Пр. Чаша 250ml за кафе..."
+          class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white focus:border-sky-400 focus:outline-none" />
         <button type="submit" id="sendBtn"
-          class="brand-gradient hover:opacity-90 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition shadow-lg shadow-blue-600/20">
+          class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition shrink-0">
           Прати
         </button>
       </form>
     </section>
 
-    <!-- СРЕДИНА: Real-Time 3D STL Viewport -->
-    <section class="col-span-6 relative bg-[#03050a] flex flex-col">
-      <div class="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
-        <span id="meshBadge" class="bg-slate-900/90 backdrop-blur border border-slate-800 text-xs px-3.5 py-1.5 rounded-lg text-slate-300">
+    <!-- CENTER COLUMN: 3D VIEWPORT -->
+    <section class="lg:col-span-6 glass-panel rounded-2xl relative flex flex-col h-full min-h-0 overflow-hidden">
+      <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between pointer-events-none">
+        <span id="viewerStatus" class="px-3 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-xs text-slate-300">
           Чекам 3D модел...
         </span>
-        <div class="flex gap-2 pointer-events-auto">
-          <button id="toggleWireframe" class="bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs px-3 py-1.5 rounded-lg text-slate-300 transition">
-            Wireframe
-          </button>
-          <a id="downloadStlBtn" href="#" download class="hidden bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-xs px-3 py-1.5 rounded-lg text-cyan-300 transition">
-            Преземи .STL
-          </a>
-        </div>
-      </div>
-
-      <div id="loaderOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
-        <div class="w-10 h-10 border-4 border-cyan-400 border-t-purple-500 rounded-full animate-spin"></div>
-        <p class="text-sm font-medium text-slate-200">Генерирам 3D модел, проверувам физика и сечам во PrusaSlicer...</p>
-      </div>
-
-      <div id="viewport" class="w-full h-full"></div>
-      <div class="absolute bottom-3 left-4 text-[11px] text-slate-500 pointer-events-none">
-        Лев клик: Ротирај • Десен клик: Помести • Тркалце: Зумирај
-      </div>
-    </section>
-
-    <!-- ДЕСНО: Slicer Статистики & Порачка -->
-    <section class="col-span-3 border-l border-slate-800/80 bg-[#080c17]/90 p-5 flex flex-col justify-between overflow-y-auto">
-      <div class="space-y-4">
-        <div class="font-semibold text-sm text-cyan-400 border-b border-slate-800/80 pb-3">
-          2. Slicer Анализа & Цена
-        </div>
-
-        <!-- Избор на пластика -->
-        <div>
-          <label class="block text-xs text-slate-400 mb-1.5">Вид на пластика (Филамент)</label>
-          <select id="materialSelect" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-sm focus:outline-none focus:border-cyan-400">
-            <option value="PLA" data-price="1.5">PLA (Стандардна, еколошка)</option>
-            <option value="PETG" data-price="1.8">PETG (Цврста, отпорна на топлина/вода)</option>
-            <option value="ABS" data-price="1.7">ABS (Индустриска, висока температура)</option>
-            <option value="TPU" data-price="2.6">TPU (Флексибилна / гумена)</option>
-          </select>
-          <p id="materialAdvice" class="mt-2.5 text-xs text-cyan-300 bg-cyan-950/30 border border-cyan-800/40 p-3 rounded-xl leading-relaxed">
-            AI препораката за соодветна пластика ќе се појави овде откако ќе го опишете предметот.
-          </p>
-        </div>
-
-        <!-- Реални бројки од PrusaSlicer -->
-        <div class="bg-slate-950/90 border border-slate-800/90 rounded-xl p-4 space-y-2.5 text-sm">
-          <div class="flex justify-between">
-            <span class="text-slate-400">Физика & Supports:</span>
-            <span id="statPhysics" class="font-semibold text-emerald-400">—</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Димензии (mm):</span>
-            <span id="statDims" class="font-semibold text-slate-200">—</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Потрошен материјал:</span>
-            <span id="statGrams" class="font-semibold text-slate-200">0 g</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Проценето време:</span>
-            <span id="statTime" class="font-semibold text-slate-200">—</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-400">Трошок пластика:</span>
-            <span id="statRawCost" class="font-semibold text-slate-300">0 ден.</span>
-          </div>
-          <div class="border-t border-slate-800 pt-3 flex justify-between items-center">
-            <span class="text-slate-300 font-medium">Крајна цена (+200%):</span>
-            <span id="statFinalPrice" class="text-2xl font-extrabold brand-text-gradient">0 ден.</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Порачка -->
-      <div class="space-y-2.5 pt-4 border-t border-slate-800/80">
-        <input id="custName" type="text" placeholder="Ваше име и презиме"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-400" />
-        <input id="custContact" type="text" placeholder="Телефон или е-пошта"
-          class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-cyan-400" />
-        <button id="orderBtn" disabled
-          class="w-full brand-gradient disabled:bg-none disabled:bg-slate-800 disabled:text-slate-500 hover:opacity-90 text-white font-bold py-3 rounded-xl text-sm transition shadow-lg shadow-purple-600/20">
-          ПОРАЧАЈ ПРОВЕРЕН 3D МОДЕЛ
+        <button id="wireframeBtn" onclick="toggleWireframe()"
+          class="pointer-events-auto px-3 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs text-slate-200 transition">
+          Wireframe
         </button>
       </div>
+
+      <div id="loadingOverlay" class="hidden absolute inset-0 z-20 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center">
+        <div class="w-11 h-11 border-4 border-sky-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p class="text-xs font-medium text-sky-300">Генерирам 3D модел, проверувам физика и сечам во PrusaSlicer...</p>
+      </div>
+
+      <div id="canvasContainer" class="w-full h-full flex-1"></div>
     </section>
+
+    <!-- RIGHT COLUMN: DYNAMIC PANEL (FULL SERVICE VS SOFTWARE ONLY) -->
+    <section class="lg:col-span-3 glass-panel rounded-2xl p-4 flex flex-col h-full min-h-0 overflow-y-auto">
+      <h2 id="rightPanelTitle" class="text-sm font-bold text-sky-400 pb-3 mb-3 border-b border-slate-800 shrink-0">
+        2. Slicer Анализа & Цена
+      </h2>
+
+      <!-- AI MATERIAL RECOMMENDATION BOX -->
+      <div class="p-3 rounded-xl bg-sky-950/30 border border-sky-500/25 mb-4">
+        <div class="text-[11px] text-sky-400 font-semibold mb-1">AI Препорака за материјал: <span id="recMaterialBadge" class="text-white">—</span></div>
+        <p id="materialReasonText" class="text-xs text-slate-300 leading-relaxed">
+          AI препораката за соодветна пластика ќе се појави овде откако ќе го опишете предметот.
+        </p>
+      </div>
+
+      <!-- MODE 1: FULL SERVICE STATS + ORDER BUTTON -->
+      <div id="fullServicePanel" class="flex-1 flex flex-col justify-between space-y-4">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Вид на пластика (Филамент)</label>
+            <select id="materialSelect" onchange="recalculatePrice()"
+              class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none">
+              <option value="PLA">PLA (Стандардна, еколошка)</option>
+              <option value="PETG">PETG (Цврста, отпорна на влага и топлина)</option>
+              <option value="ABS">ABS (Индустриска, висока температура)</option>
+              <option value="TPU">TPU (Флексибилна, гумена)</option>
+            </select>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Физика & Supports:</span>
+              <span id="statPhysics" class="font-semibold text-emerald-400">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Димензии (mm):</span>
+              <span id="statDimensions" class="font-semibold text-slate-200">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Потрошен материјал:</span>
+              <span id="statGrams" class="font-semibold text-slate-200">0 g</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Проценето време:</span>
+              <span id="statTime" class="font-semibold text-slate-200">—</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Трошок пластика:</span>
+              <span id="statMatCost" class="font-semibold text-slate-200">0 ден.</span>
+            </div>
+            <div class="pt-2.5 border-t border-slate-800 flex justify-between items-center">
+              <span class="font-bold text-white">Крајна цена:</span>
+              <span id="statTotalPrice" class="text-xl font-extrabold text-sky-400">0 ден.</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="orderBtn" disabled onclick="openOrderModal()"
+          class="w-full py-3 rounded-xl bg-sky-500 disabled:bg-slate-800 disabled:text-slate-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition shadow-lg">
+          Порачај 3D Печатење
+        </button>
+      </div>
+
+      <!-- MODE 2: SOFTWARE ONLY SLICER GUIDE + STL DOWNLOAD -->
+      <div id="softwareOnlyPanel" class="hidden flex-1 flex flex-col justify-between space-y-4">
+        <div class="space-y-3">
+          <div class="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/25 text-xs space-y-1">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Твој Slicer:</span>
+              <span id="activeSlicerLabel" class="font-bold text-emerald-400">PrusaSlicer</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Твој Печатач:</span>
+              <span id="activePrinterLabel" class="font-semibold text-slate-200">220x220x250 mm</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Собира на плоча:</span>
+              <span id="bedFitStatus" class="font-semibold text-emerald-400">Чекам модел...</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2 text-xs">
+            <div class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-1">Точни Slicer Подесувања</div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Layer Height:</span>
+              <span id="setLayerHeight" class="font-semibold text-white">0.20 mm</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Infill (Исполнетост):</span>
+              <span id="setInfill" class="font-semibold text-white">20% (Gyroid)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Ѕидови (Perimeters):</span>
+              <span id="setWalls" class="font-semibold text-white">3 (1.2 mm)</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Supports (Потпори):</span>
+              <span id="setSupports" class="font-semibold text-amber-300 text-right max-w-[140px]">Auto</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Nozzle Temp:</span>
+              <span id="setNozzle" class="font-semibold text-white">210°C</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Bed Temp:</span>
+              <span id="setBed" class="font-semibold text-white">60°C</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Брзина / Adhesion:</span>
+              <span id="setSpeedAdhesion" class="font-semibold text-slate-200 text-right">50 mm/s / Brim</span>
+            </div>
+          </div>
+        </div>
+
+        <a id="downloadStlBtn" href="#" download
+          class="pointer-events-none opacity-40 block text-center w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-lg">
+          ⬇ Спушти STL фајл
+        </a>
+      </div>
+    </section>
+
   </main>
 
   <script>
-    // ВАЖНО: Откако ќе го качиш Backend-от на Railway, замени го линкот подолу со твојот Railway URL!
-    const API_URL = "https://modeld-production.up.railway.app";
+    const BACKEND_URL = "[https://modeld-production.up.railway.app](https://modeld-production.up.railway.app)";
+    const MATERIAL_RATES = { PLA: 1.5, PETG: 1.8, ABS: 1.7, TPU: 2.6 };
+
+    let userState = {
+      name: "",
+      contact: "",
+      serviceMode: "full", // "full" | "software"
+      printerBed: "220x220x250",
+      slicerSoftware: "PrusaSlicer"
+    };
 
     let chatHistory = [];
-    let currentModelId = null;
-    let currentGrams = 0;
-    let isWireframe = false;
+    let currentModelData = null;
 
-    // --- THREE.JS 3D VIEWPORT SETUP ---
-    const container = document.getElementById("viewport");
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
-    camera.position.set(110, 110, 140);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    container.appendChild(renderer.domElement);
-
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-
-    const grid = new THREE.GridHelper(220, 22, 0x3b82f6, 0x111827);
-    scene.add(grid);
-
-    const light1 = new THREE.DirectionalLight(0xffffff, 1.3);
-    light1.position.set(100, 200, 120);
-    const light2 = new THREE.DirectionalLight(0x38bdf8, 0.7);
-    light2.position.set(-100, -50, -100);
-    scene.add(light1, light2, new THREE.AmbientLight(0x404040, 1.4));
-
-    let activeMesh = null;
-    function loadRealSTL(url) {
-      const loader = new THREE.STLLoader();
-      loader.load(url, (geometry) => {
-        if (activeMesh) scene.remove(activeMesh);
-        geometry.computeBoundingBox();
-        const center = new THREE.Vector3();
-        geometry.boundingBox.getCenter(center);
-        geometry.translate(-center.x, -center.y, -geometry.boundingBox.min.z);
-        // Rotacija za Z-up STL vo Three.js Y-up
-        geometry.rotateX(-Math.PI / 2);
-
-        const material = new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          roughness: 0.3,
-          metalness: 0.15,
-          wireframe: isWireframe
-        });
-        activeMesh = new THREE.Mesh(geometry, material);
-        scene.add(activeMesh);
-
-        const dlBtn = document.getElementById("downloadStlBtn");
-        dlBtn.href = url;
-        dlBtn.classList.remove("hidden");
-      });
+    // --- LOGIN & SERVICE MODALS ---
+    document.getElementById("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      userState.name = document.getElementById("loginName").value.trim();
+      userState.contact = document.getElementById("loginContact").value.trim();
+      document.getElementById("userBadge").textContent = `👤 ${userState.name}`; document.getElementById("orderName").value = userState.name; document.getElementById("orderContact").value = userState.contact; document.getElementById("loginModal").classList.add("hidden"); document.getElementById("serviceModal").classList.remove("hidden"); });  function openServiceSwitcher() { document.getElementById("softwareSetupBox").classList.add("hidden"); document.getElementById("serviceModal").classList.remove("hidden"); }  function openSoftwareSetup() { document.getElementById("softwareSetupBox").classList.remove("hidden"); }  function selectService(mode) { userState.serviceMode = mode; document.getElementById("serviceModal").classList.add("hidden"); applyServiceModeUI(); }  function confirmSoftwareMode() { userState.serviceMode = "software"; userState.printerBed = document.getElementById("printerSizeSelect").value; userState.slicerSoftware = document.getElementById("slicerSelect").value; document.getElementById("serviceModal").classList.add("hidden"); applyServiceModeUI(); }  function applyServiceModeUI() { const badge = document.getElementById("modeBadge"); const title = document.getElementById("rightPanelTitle"); const fullPanel = document.getElementById("fullServicePanel"); const softPanel = document.getElementById("softwareOnlyPanel");  if (userState.serviceMode === "software") { badge.textContent = `Само Софтвер (${userState.slicerSoftware})`;
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30";
+        title.textContent = "2. Slicer Подесувања & STL";
+        title.className = "text-sm font-bold text-emerald-400 pb-3 mb-3 border-b border-slate-800 shrink-0";
+        fullPanel.classList.add("hidden");
+        softPanel.classList.remove("hidden");
+        document.getElementById("activeSlicerLabel").textContent = userState.slicerSoftware;
+        document.getElementById("activePrinterLabel").textContent = userState.printerBed + " mm";
+        checkBedFit();
+      } else {
+        badge.textContent = "Целосна услуга (3D Печатење)";
+        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30";
+        title.textContent = "2. Slicer Анализа & Цена";
+        title.className = "text-sm font-bold text-sky-400 pb-3 mb-3 border-b border-slate-800 shrink-0";
+        softPanel.classList.add("hidden");
+        fullPanel.classList.remove("hidden");
+      }
     }
 
-    document.getElementById("toggleWireframe").addEventListener("click", () => {
-      isWireframe = !isWireframe;
-      if (activeMesh) activeMesh.material.wireframe = isWireframe;
-    });
+    function checkBedFit() {
+      if (!currentModelData || !currentModelData.stats) return;
+      const dims = currentModelData.stats.dimensions_mm;
+      const bed = userState.printerBed.split("x").map(Number);
+      const fits = dims[0] <= bed[0] && dims[1] <= bed[1] && dims[2] <= bed[2];
+      const fitEl = document.getElementById("bedFitStatus");
+      if (fits) {
+        fitEl.textContent = `✅ Да (${dims.join("×")} mm)`; fitEl.className = "font-semibold text-emerald-400"; } else { fitEl.textContent = `⚠️ Преголемо (${dims.join("×")} mm)`;
+        fitEl.className = "font-semibold text-rose-400";
+      }
+    }
 
-    window.addEventListener("resize", () => {
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
+    // --- CHAT LOGIC ---
+    function appendMessage(role, text) {
+      const container = document.getElementById("chatMessages");
+      const div = document.createElement("div");
+      if (role === "user") {
+        div.className = "ml-6 p-3 rounded-2xl bg-sky-500/20 border border-sky-400/30 text-xs text-white leading-relaxed";
+      } else {
+        div.className = "mr-2 p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs text-slate-200 leading-relaxed";
+      }
+      div.textContent = text;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function resetChat() {
+      chatHistory = [];
+      currentModelData = null;
+      document.getElementById("chatMessages").innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs leading-relaxed text-slate-200">
+          Нов проект! Опиши што сакаш да креираме со димензии и намена.
+        </div>`;
+      document.getElementById("viewerStatus").textContent = "Чекам 3D модел...";
+      document.getElementById("orderBtn").disabled = true;
+      const dlBtn = document.getElementById("downloadStlBtn");
+      dlBtn.classList.add("pointer-events-none", "opacity-40");
+    }
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      appendMessage("user", text);
+      chatHistory.push({ role: "user", content: text });
+
+      const overlay = document.getElementById("loadingOverlay");
+      const sendBtn = document.getElementById("sendBtn");
+      overlay.classList.remove("hidden");
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/generate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ history: chatHistory, service_mode: userState.serviceMode, printer_bed: userState.printerBed, slicer_software: userState.slicerSoftware }) });  const data = await res.json(); appendMessage("assistant", data.message \vert{}\vert{} "Готово!"); chatHistory.push({ role: "assistant", content: data.message \vert{}\vert{} "" });  if (data.status === "ready") { currentModelData = data; updateRightPanels(data); loadSTLModel(`${BACKEND_URL}${data.stl_url}`); } } catch (err) { appendMessage("assistant", "Грешка при поврзување со серверот. Пробај повторно."); } finally { overlay.classList.add("hidden"); sendBtn.disabled = false; } });  function updateRightPanels(data) { document.getElementById("recMaterialBadge").textContent = data.recommended_material \vert{}\vert{} "PLA"; document.getElementById("materialReasonText").textContent = data.material_reason \vert{}\vert{} ""; document.getElementById("materialSelect").value = data.recommended_material \vert{}\vert{} "PLA";  const stats = data.stats \vert{}\vert{} {}; document.getElementById("statPhysics").textContent = stats.is_watertight ? "Watertight OK" : "Repaired OK"; document.getElementById("statDimensions").textContent = (stats.dimensions_mm \vert{}\vert{} []).join(" × "); document.getElementById("statGrams").textContent = `${stats.grams || 0} g`;
+      document.getElementById("statTime").textContent = stats.print_time || "—";
+
+      recalculatePrice();
+      document.getElementById("orderBtn").disabled = false;
+
+      // Update Software Mode Slicer Settings
+      const s = data.slicer_settings || {};
+      document.getElementById("setLayerHeight").textContent = s.layer_height || "0.20 mm";
+      document.getElementById("setInfill").textContent = s.infill || "20% (Gyroid)";
+      document.getElementById("setWalls").textContent = s.walls || "3 (1.2 mm)";
+      document.getElementById("setSupports").textContent = s.supports || "Auto";
+      document.getElementById("setNozzle").textContent = s.nozzle_temp || "210°C";
+      document.getElementById("setBed").textContent = s.bed_temp || "60°C";
+      document.getElementById("setSpeedAdhesion").textContent = `${s.print_speed \vert{}\vert{} "50 mm/s"} / ${s.adhesion || "Brim"}`;
+
+      checkBedFit();
+
+      const dlBtn = document.getElementById("downloadStlBtn");
+      dlBtn.href = `${BACKEND_URL}${data.stl_url}`;
+      dlBtn.setAttribute("download", `ModelD_${data.model_id}.stl`); dlBtn.classList.remove("pointer-events-none", "opacity-40"); }  function recalculatePrice() { if (!currentModelData \vert{}\vert{} !currentModelData.stats) return; const mat = document.getElementById("materialSelect").value; const grams = currentModelData.stats.grams \vert{}\vert{} 0; const matCost = Math.round(grams * (MATERIAL_RATES[mat] \vert{}\vert{} 1.5)); const total = Math.round(matCost * 3); document.getElementById("statMatCost").textContent = `${matCost} ден.`;
+      document.getElementById("statTotalPrice").textContent = `${total} ден.`; document.getElementById("orderModalPrice").textContent = `${total} ден.`;
+    }
+
+    // --- ORDER MODAL ---
+    function openOrderModal() {
+      document.getElementById("orderModal").classList.remove("hidden");
+    }
+    function closeOrderModal() {
+      document.getElementById("orderModal").classList.add("hidden");
+    }
+    async function submitOrder() {
+      if (!currentModelData) return;
+      const mat = document.getElementById("materialSelect").value;
+      const totalText = document.getElementById("statTotalPrice").textContent.replace(" ден.", "");
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/order`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model_id: currentModelData.model_id, material: mat, customer_name: document.getElementById("orderName").value, customer_contact: document.getElementById("orderContact").value, total_price_mkd: parseFloat(totalText) \vert{}\vert{} 0 }) }); const data = await res.json(); closeOrderModal(); appendMessage("assistant", `✅ ${data.message}`);
+      } catch (e) {
+        alert("Грешка при испраќање на нарачката.");
+      }
+    }
+
+    // --- THREE.JS 3D VIEWER ---
+    let scene, camera, renderer, controls, currentMesh, isWireframe = false;
+
+    function init3D() {
+      const container = document.getElementById("canvasContainer");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x090f1d);
+
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
+      camera.position.set(120, 100, 120);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(container.clientWidth, container.clientHeight);
-    });
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      const grid = new THREE.GridHelper(220, 22, 0x1e293b, 0x0f172a);
+      scene.add(grid);
+
+      const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambient);
+
+      const dirLight1 = new THREE.DirectionalLight(0x38bdf8, 0.9);
+      dirLight1.position.set(100, 200, 100);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0xffffff, 0.5);
+      dirLight2.position.set(-100, 100, -100);
+      scene.add(dirLight2);
+
+      window.addEventListener("resize", () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      animate();
+    }
 
     function animate() {
       requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
     }
-    animate();
 
-    // --- ЛОГИКА ЗА ЦЕНА (+200% МАРЖА) ---
-    function recalculatePrice() {
-      const select = document.getElementById("materialSelect");
-      const pricePerGram = parseFloat(select.options[select.selectedIndex].dataset.price);
-      const rawCost = Math.round(currentGrams * pricePerGram);
-      const finalPrice = rawCost * 3; // +200% на цената на пластиката
-      document.getElementById("statRawCost").textContent = `${rawCost} ден.`;
-      document.getElementById("statFinalPrice").textContent = `${finalPrice} ден.`;
-    }
-    document.getElementById("materialSelect").addEventListener("change", recalculatePrice);
+    function loadSTLModel(url) {
+      document.getElementById("viewerStatus").textContent = "Вчитувам 3D модел...";
+      const loader = new THREE.STLLoader();
+      loader.load(url, (geometry) => {
+        if (currentMesh) scene.remove(currentMesh);
 
-    document.getElementById("resetChatBtn").addEventListener("click", () => {
-      chatHistory = [];
-      currentModelId = null;
-      currentGrams = 0;
-      document.getElementById("chatBox").innerHTML = `
-        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl text-slate-200 leading-relaxed">
-          Започнавме нов проект. Опиши што сакаш да креираме во 3D!
-        </div>`;
-    });
+        geometry.computeBoundingBox();
+        const box = geometry.boundingBox;
+        const centerX = (box.max.x + box.min.x) / 2;
+        const centerZ = (box.max.z + box.min.z) / 2;
+        geometry.translate(-centerX, -box.min.y, -centerZ);
 
-    // --- ИСПРАЌАЊЕ ПОРАКА ДО BACKEND ---
-    document.getElementById("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("userInput");
-      const text = input.value.trim();
-      if (!text) return;
-
-      appendMessage("user", text);
-      chatHistory.push({ role: "user", content: text });
-      input.value = "";
-      document.getElementById("sendBtn").disabled = true;
-      document.getElementById("loaderOverlay").classList.remove("hidden");
-
-      try {
-        const res = await fetch(`${API_URL}/api/generate`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ history: chatHistory })
+        const material = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          roughness: 0.35,
+          metalness: 0.15,
+          wireframe: isWireframe
         });
-        const data = await res.json();
 
-        appendMessage("ai", data.message);
-        chatHistory.push({ role: "assistant", content: data.message });
+        currentMesh = new THREE.Mesh(geometry, material);
+        currentMesh.rotation.x = -Math.PI / 2;
+        scene.add(currentMesh);
 
-        if (data.status === "ready") {
-          currentModelId = data.model_id;
-          currentGrams = data.stats.grams;
-
-          loadRealSTL(`${API_URL}${data.stl_url}`);
-
-          document.getElementById("materialSelect").value = data.recommended_material;
-          document.getElementById("materialAdvice").textContent = `Препорака (${data.recommended_material}): ${data.material_reason}`;
-          document.getElementById("statPhysics").textContent = data.stats.is_watertight ? "100% Watertight + Supports" : "Поправен + Supports";
-          document.getElementById("statDims").textContent = data.stats.dimensions_mm.join(" × ") + " mm";
-          document.getElementById("statGrams").textContent = `${data.stats.grams} g`;
-          document.getElementById("statTime").textContent = data.stats.print_time;
-          document.getElementById("meshBadge").textContent = `Model D Verified STL #${data.model_id}`;
-          document.getElementById("orderBtn").disabled = false;
-
-          recalculatePrice();
-        }
-      } catch (err) {
-        appendMessage("ai", "Грешка при поврзување со Model D серверот. Провери дали Backend URL-от е активен.");
-      } finally {
-        document.getElementById("sendBtn").disabled = false;
-        document.getElementById("loaderOverlay").classList.add("hidden");
-      }
-    });
-
-    function appendMessage(sender, text) {
-      const box = document.getElementById("chatBox");
-      const div = document.createElement("div");
-      div.className = sender === "user"
-        ? "bg-blue-950/60 border border-blue-800/60 p-3 rounded-xl ml-6 text-blue-100"
-        : "bg-slate-900 border border-slate-800 p-3.5 rounded-xl mr-4 text-slate-200 leading-relaxed";
-      div.textContent = text;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
+        document.getElementById("viewerStatus").textContent = "3D Моделот е подготвен (Ротирај со глувче)";
+      });
     }
 
-    // --- ИСПРАЌАЊЕ РЕАЛНА ПОРАЧКА ---
-    document.getElementById("orderBtn").addEventListener("click", async () => {
-      const name = document.getElementById("custName").value.trim();
-      const contact = document.getElementById("custContact").value.trim();
-      if (!name || !contact) return alert("Внесете име и контакт за нарачката.");
+    function toggleWireframe() {
+      isWireframe = !isWireframe;
+      if (currentMesh) currentMesh.material.wireframe = isWireframe;
+    }
 
-      const finalPrice = parseFloat(document.getElementById("statFinalPrice").textContent);
-      const res = await fetch(`${API_URL}/api/order`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model_id: currentModelId,
-          material: document.getElementById("materialSelect").value,
-          customer_name: name,
-          customer_contact: contact,
-          total_price_mkd: finalPrice
-        })
-      });
-      const result = await res.json();
-      alert(result.message);
-    });
+    init3D();
   </script>
 </body>
 </html>
