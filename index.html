@@ -1,909 +1,823 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="mk">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Model D — AI Text-to-3D CAD & Slicer</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      height: 100%;
-      background-color: #070b14;
-      color: #e2e8f0;
-      font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-    }
-    body { display: flex; flex-direction: column; }
-    .hidden { display: none !important; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model D — 3D печатење од опис, слика или скица</title>
+<meta name="description" content="Опиши предмет или качи слика. Model D го прави 3D моделот, го проверува за печатење и ти кажува цена и време.">
+<meta name="theme-color" content="#14171b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314171b'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23ff6a2b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="site-config.js"></script>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#e9edf0; --panel:#ffffff; --panel2:#f3f5f7; --ink:#14181d; --ink2:#566069; --line:#d6dce1;
+  --accent:#d93f0a; --accent-hover:#bf3606; --accent-ink:#ffffff; --accent-soft:#fdece5;
+  --ok:#17794a; --ok-soft:#e3f4ea; --warn:#8a5200; --warn-soft:#fff2d9; --bad:#b42723; --bad-soft:#fde8e7;
+  --focus:#1a5fd1; --user:#14171b; --user-ink:#ffffff;
+  --stage:#14171b; --stage2:#1d2227; --stage-ink:#e8ecef; --stage-dim:#98a2ab; --support:#ff6a2b;
+  --font:'Onest',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --display:'Unbounded','Onest',system-ui,sans-serif;
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{ color-scheme:dark; --bg:#0c0f12; --panel:#161a1f; --panel2:#1d2228; --ink:#eceff2; --ink2:#9aa5af; --line:#2a3038;
+    --accent:#ff6a2b; --accent-hover:#ff8450; --accent-ink:#1a0a03; --accent-soft:#2c1a12;
+    --ok:#45c283; --ok-soft:#14281e; --warn:#f0b44a; --warn-soft:#2b2412; --bad:#ff7a73; --bad-soft:#2d1716;
+    --focus:#6ea3ff; --user:#2a3038; --user-ink:#eceff2; }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font:15px/1.5 var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+a{color:inherit}
 
-    /* Modals */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: rgba(3, 7, 18, 0.92);
-      backdrop-filter: blur(10px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-card {
-      background: #0f172a;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 18px;
-      padding: 28px;
-      width: 100%;
-      max-width: 440px;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
-    }
-    .modal-card.wide { max-width: 680px; }
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.top{display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand svg{width:30px;height:30px;flex:none}
+.brand b{font:700 17px/1 var(--display);letter-spacing:-.01em}
+.brand small{display:block;color:var(--ink2);font-size:12px;margin-top:3px}
+.top .grow{flex:1}
+.seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:13px;color:var(--ink2)}
+.seg button[aria-checked="true"]{background:var(--ink);color:var(--panel)}
+.toplink{font-size:13px;color:var(--ink2);text-decoration:none}
+.toplink:hover{color:var(--ink);text-decoration:underline}
 
-    .brand-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-    .logo-box {
-      width: 40px; height: 40px; border-radius: 11px;
-      background: linear-gradient(135deg, #38bdf8, #2563eb);
-      color: #070b14; font-weight: 900; font-size: 20px;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-    }
-    h2 { font-size: 20px; font-weight: 700; color: #fff; }
-    .subtext { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+.banner{display:none;align-items:center;gap:12px;padding:9px 16px;font-size:14px;background:var(--warn-soft);color:var(--warn);border-bottom:1px solid var(--line)}
+.banner.show{display:flex}
+.banner.bad{background:var(--bad-soft);color:var(--bad)}
+.banner button{margin-left:auto;border:1px solid currentColor;background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer}
 
-    .form-group { margin-bottom: 14px; }
-    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; font-weight: 500; }
-    input, select {
-      width: 100%;
-      background: #090e1a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px 12px;
-      color: #fff;
-      font-size: 13px;
-      outline: none;
-    }
-    input:focus, select:focus { border-color: #38bdf8; }
+.work{flex:1;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr) minmax(300px,380px);gap:12px;padding:12px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.panel>header h2{margin:0;font-size:15px;font-weight:700}
+.link-btn{background:none;border:0;color:var(--ink2);cursor:pointer;font-size:13px;padding:4px 6px;border-radius:6px}
+.link-btn:hover{color:var(--ink);background:var(--panel2)}
 
-    .btn-primary {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 11px;
-      background: linear-gradient(90deg, #0ea5e9, #2563eb);
-      color: #fff;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .btn-primary:hover { filter: brightness(1.12); }
-    .btn-primary:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; }
+/* чат */
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.msg{max-width:92%;padding:9px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
+.msg.ai{align-self:flex-start;background:var(--panel2);border-top-left-radius:4px}
+.msg.me{align-self:flex-end;background:var(--user);color:var(--user-ink);border-top-right-radius:4px}
+.msg.err{align-self:flex-start;background:var(--bad-soft);color:var(--bad);border-top-left-radius:4px}
+.msg .retry{display:block;margin-top:8px;border:1px solid currentColor;background:transparent;border-radius:8px;padding:4px 10px;cursor:pointer;color:inherit}
+.typing{align-self:flex-start;display:flex;gap:4px;padding:12px 14px;background:var(--panel2);border-radius:14px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--ink2);animation:blink 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 11px;font-size:13px;cursor:pointer;color:var(--ink)}
+.chips button:hover{border-color:var(--ink2)}
+.composer{border-top:1px solid var(--line);padding:10px 12px 8px}
+.composer .row{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;resize:none;max-height:120px;min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);line-height:1.4}
+.composer textarea:focus{outline:2px solid var(--focus);outline-offset:0;border-color:transparent}
+.icon-btn{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center}
+.icon-btn:hover{border-color:var(--ink2)}
+.icon-btn svg{width:20px;height:20px}
+.btn{border:0;border-radius:12px;padding:0 18px;height:42px;font-weight:700;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn:hover{background:var(--accent-hover)}
+.btn:disabled,.icon-btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.block{width:100%;height:48px;font-size:15px}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--panel);border-color:var(--ink2)}
+.fine{margin:6px 2px 0;font-size:12px;color:var(--ink2)}
+.fine a{color:var(--ink2)}
 
-    .btn-emerald {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 11px;
-      background: #10b981;
-      color: #052e16;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      text-decoration: none;
-      display: block;
-      text-align: center;
-    }
-    .btn-emerald:hover { background: #34d399; }
-    .btn-emerald.disabled { opacity: 0.4; pointer-events: none; }
+/* преглед */
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 20%,var(--stage2),var(--stage));border-color:#0b0d10;color:var(--stage-ink)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tools{position:absolute;top:12px;left:12px;display:flex;gap:6px;flex-wrap:wrap;z-index:2}
+.tools button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--stage-ink);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;backdrop-filter:blur(6px)}
+.tools button[aria-pressed="true"]{background:var(--stage-ink);color:#14171b;border-color:var(--stage-ink)}
+.tools button:disabled{opacity:.4;cursor:default}
+.bedlabel{position:absolute;right:14px;bottom:12px;font-size:12px;color:var(--stage-dim);z-index:2}
+.legend{position:absolute;left:14px;bottom:12px;display:flex;gap:14px;font-size:12px;color:var(--stage-dim);z-index:2}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;z-index:1;pointer-events:none}
+.empty strong{font:500 19px/1.3 var(--display);display:block;margin-bottom:8px}
+.empty span{color:var(--stage-dim);font-size:14px}
+.vfail{position:absolute;inset:auto 14px 40px 14px;z-index:2;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;font-size:13px;display:none}
+.vfail.show{display:block}
 
-    .service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-    @media (max-width: 640px) { .service-grid { grid-template-columns: 1fr; } }
-    .service-card {
-      background: #090e1a;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 18px;
-      text-align: left;
-      color: #e2e8f0;
-      cursor: pointer;
-      transition: 0.2s;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .service-card:hover { border-color: #38bdf8; background: #11192e; }
-    .service-card.green:hover { border-color: #10b981; }
-    .service-card h3 { font-size: 16px; color: #fff; margin: 8px 0 3px; }
-    .service-card .tag-blue { font-size: 12px; color: #38bdf8; font-weight: 600; }
-    .service-card .tag-green { font-size: 12px; color: #10b981; font-weight: 600; }
-    .service-card p { font-size: 12px; color: #94a3b8; line-height: 1.45; margin-top: 8px; }
-    .service-card .foot { margin-top: 14px; padding-top: 10px; border-top: 1px solid #1e293b; font-size: 11px; font-weight: 700; color: #7dd3fc; }
-    .service-card.green .foot { color: #6ee7b7; }
+.progress{position:absolute;inset:0;z-index:3;display:none;place-content:center;background:rgba(14,16,19,.78);backdrop-filter:blur(3px);padding:20px}
+.progress.show{display:grid}
+.progress .card{width:min(380px,100%);background:var(--stage2);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:20px}
+.progress h3{margin:0 0 4px;font:500 16px/1.3 var(--display)}
+.progress .sub{color:var(--stage-dim);font-size:13px;margin:0 0 14px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.steps li{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--stage-dim)}
+.steps li .dot{width:18px;height:18px;border-radius:50%;border:2px solid #3a424b;flex:none;display:grid;place-items:center}
+.steps li.done{color:var(--stage-ink)}
+.steps li.done .dot{background:#45c283;border-color:#45c283}
+.steps li.done .dot::after{content:'';width:6px;height:3px;border-left:2px solid #0c1a12;border-bottom:2px solid #0c1a12;transform:rotate(-45deg) translate(1px,-1px)}
+.steps li.now{color:var(--stage-ink);font-weight:600}
+.steps li.now .dot{border-color:var(--support);border-top-color:transparent;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress .meta{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;color:var(--stage-dim)}
+.progress .cancel{margin-top:12px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.2);color:var(--stage-ink);border-radius:10px;padding:8px;cursor:pointer}
 
-    .setup-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid #1e293b; }
-    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+/* статистики */
+.side{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:16px}
+.sec h3{margin:0 0 8px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.placeholder{color:var(--ink2);font-size:14px}
+.mats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mat{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:9px 11px;text-align:left;cursor:pointer}
+.mat b{display:block;font-size:14px}
+.mat span{font-size:12.5px;color:var(--ink2)}
+.mat[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.mat .rec{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 7px}
+.why{margin:8px 0 0;font-size:13.5px;color:var(--ink2)}
+dl.read{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:14px}
+dl.read dt{color:var(--ink2)}
+dl.read dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.price{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.price .lbl{font-size:13px;color:var(--ink2)}
+.price .num{font:700 34px/1.15 var(--display);letter-spacing:-.02em;margin:2px 0;font-variant-numeric:tabular-nums}
+.price .num small{font:500 15px var(--font);letter-spacing:0;color:var(--ink2);margin-left:4px}
+.price .cap{font-size:12.5px;color:var(--ink2)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle;background:var(--warn-soft);color:var(--warn)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:20px 1fr;gap:8px;font-size:13.5px}
+.checks .ic{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:2px}
+.checks .ok .ic{background:var(--ok-soft);color:var(--ok)}
+.checks .no .ic{background:var(--warn-soft);color:var(--warn)}
+.checks .nf .ic{background:var(--panel2);color:var(--ink2);border:1px solid var(--line)}
+.checks small{display:block;color:var(--ink2);font-size:12.5px}
+.actions{display:grid;gap:8px}
+.dl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dl a{display:grid;place-items:center;height:44px;border-radius:12px;border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:14px;background:var(--panel)}
+.dl a:hover{border-color:var(--ink2)}
+.dl a[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.fb{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2);flex-wrap:wrap}
+.fb button{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:5px 11px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.fb button:hover{border-color:var(--ink2)}
+.fb svg{width:16px;height:16px}
+.slicer-set{font-size:13px;color:var(--ink2)}
+.slicer-set summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.slicer-set dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0}
+.slicer-set dd{margin:0;text-align:right}
 
-    /* Header */
-    header {
-      height: 62px;
-      padding: 0 22px;
-      background: #090e1a;
-      border-bottom: 1px solid #1e293b;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-shrink: 0;
-    }
-    .header-left { display: flex; align-items: center; gap: 12px; }
-    .brand-title { font-size: 16px; font-weight: 800; color: #fff; letter-spacing: 0.5px; }
-    .brand-title span { color: #38bdf8; }
-    .badge {
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 600;
-      background: rgba(56, 189, 248, 0.14);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .badge.green {
-      background: rgba(16, 185, 129, 0.14);
-      color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.35);
-    }
-    .header-right { display: flex; align-items: center; gap: 10px; }
-    .pill-btn {
-      background: #0f172a;
-      border: 1px solid #334155;
-      color: #7dd3fc;
-      padding: 6px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .pill-btn:hover { background: #1e293b; }
+footer.foot{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:12px 16px;font-size:13px;color:var(--ink2);border-top:1px solid var(--line);background:var(--panel)}
+footer.foot a{color:var(--ink2)}
+footer.foot .grow{flex:1}
 
-    /* 3-Column Workspace */
-    main {
-      flex: 1;
-      display: grid;
-      grid-template-columns: 340px 1fr 340px;
-      gap: 14px;
-      padding: 14px;
-      min-height: 0;
-      overflow: hidden;
-    }
-    @media (max-width: 1024px) {
-      main { grid-template-columns: 1fr; overflow-y: auto; }
-    }
+#notice{display:none;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 16px;background:var(--ink);color:var(--panel);font-size:13px}
+#notice.show{display:flex}
+#notice a{color:inherit}
+#notice button{margin-left:auto;border:0;border-radius:8px;padding:5px 12px;background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer}
 
-    .panel {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(56, 189, 248, 0.16);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      min-height: 0;
-      overflow: hidden;
-    }
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 11px;
-      margin-bottom: 12px;
-      border-bottom: 1px solid #1e293b;
-      flex-shrink: 0;
-    }
-    .panel-title { font-size: 14px; font-weight: 700; color: #38bdf8; }
-    .panel-title.green { color: #10b981; }
-    .link-btn { background: none; border: none; color: #94a3b8; font-size: 12px; cursor: pointer; }
-    .link-btn:hover { color: #fff; }
+dialog{border:0;border-radius:18px;padding:0;background:var(--panel);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(8,10,12,.62)}
+dialog form,dialog .dbody{padding:20px;display:grid;gap:14px}
+dialog h2{margin:0;font-size:18px}
+dialog .x{position:absolute;top:10px;right:10px}
+.field{display:grid;gap:5px;font-size:13.5px}
+.field>span{font-weight:600}
+.field input,.field textarea,.field select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);width:100%}
+.field small{color:var(--ink2)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+.check input{width:18px;height:18px;margin-top:2px;flex:none}
+.formerr{color:var(--bad);font-size:13.5px;min-height:20px}
+.success{text-align:center;display:grid;gap:10px;padding:10px 0}
+.success .big{font:700 22px var(--display)}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;font-size:13.5px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+#sk{width:100%;aspect-ratio:1/1;background:#fff;border-radius:12px;border:1px solid var(--line);touch-action:none;cursor:crosshair;display:block}
+#prev{width:100%;max-height:260px;object-fit:contain;background:var(--panel2);border-radius:12px;display:none}
+.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row2 .field{flex:1;min-width:120px}
+.tools2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 
-    /* Chat */
-    #chatMessages {
-      flex: 1 1 0%;
-      min-height: 0;
-      overflow-y: auto;
-      padding-right: 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    #chatMessages::-webkit-scrollbar { width: 6px; }
-    #chatMessages::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-    .msg-ai {
-      background: #090e1a;
-      border: 1px solid #1e293b;
-      border-radius: 14px;
-      padding: 11px 13px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      color: #e2e8f0;
-      margin-right: 12px;
-    }
-    .msg-user {
-      background: rgba(14, 165, 233, 0.18);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 14px;
-      padding: 10px 13px;
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #fff;
-      margin-left: 24px;
-      align-self: flex-end;
-    }
-    .chat-form {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid #1e293b;
-      flex-shrink: 0;
-    }
-    .send-btn {
-      padding: 0 16px;
-      border: none;
-      border-radius: 10px;
-      background: #38bdf8;
-      color: #070b14;
-      font-weight: 700;
-      font-size: 12.5px;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .send-btn:disabled { opacity: 0.5; }
-
-    /* 3D Viewport */
-    .viewport-panel {
-      position: relative;
-      background: #090f1d;
-      border: 1px solid rgba(56, 189, 248, 0.16);
-      border-radius: 16px;
-      overflow: hidden;
-      height: 100%;
-      min-height: 360px;
-    }
-    .viewport-bar {
-      position: absolute;
-      top: 12px; left: 12px; right: 12px;
-      z-index: 10;
-      display: flex;
-      justify-content: space-between;
-      pointer-events: none;
-    }
-    .status-chip {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid #334155;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-    .wire-btn {
-      pointer-events: auto;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid #334155;
-      padding: 6px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: #e2e8f0;
-      cursor: pointer;
-    }
-    #loadingOverlay {
-      position: absolute;
-      inset: 0;
-      z-index: 20;
-      background: rgba(7, 11, 20, 0.85);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-    .spinner {
-      width: 40px; height: 40px;
-      border: 4px solid #38bdf8;
-      border-top-color: transparent;
-      border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #canvasContainer { width: 100%; height: 100%; }
-
-    /* Right Panel */
-    .right-scroll { overflow-y: auto; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-    .rec-box {
-      background: rgba(12, 74, 110, 0.25);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 12px;
-      padding: 11px;
-      margin-bottom: 12px;
-    }
-    .rec-title { font-size: 11px; font-weight: 700; color: #38bdf8; margin-bottom: 4px; }
-    .rec-text { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
-
-    .stats-card {
-      background: #090e1a;
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      font-size: 12px;
-    }
-    .stat-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .stat-label { color: #94a3b8; }
-    .stat-val { font-weight: 600; color: #f1f5f9; text-align: right; }
-    .stat-val.green { color: #34d399; }
-    .stat-val.amber { color: #fbbf24; }
-    .price-row {
-      margin-top: 6px;
-      padding-top: 10px;
-      border-top: 1px solid #1e293b;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .total-price { font-size: 20px; font-weight: 800; color: #38bdf8; }
-    .green-info {
-      background: rgba(6, 78, 59, 0.28);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      border-radius: 12px;
-      padding: 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 12px;
-    }
-  </style>
+@media (max-width:1180px){
+  .work{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(280px,340px)}
+}
+@media (max-width:960px){
+  .app{height:auto;min-height:100dvh}
+  .work{display:flex;flex-direction:column;height:auto}
+  .stage{order:1;min-height:60vw;height:56vh}
+  .chat{order:2;height:70vh}
+  .stats{order:3}
+  .top{flex-wrap:wrap;gap:10px}
+  .top .grow{display:none}
+  .seg{order:3;width:100%}
+  .seg button{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  .msgs{scroll-behavior:auto}
+  .steps li.now .dot,.typing i{animation:none}
+}
+</style>
 </head>
 <body>
-
-  <!-- POPUP 1: LOGIN MODAL -->
-  <div id="loginModal" class="modal-backdrop">
-    <div class="modal-card">
-      <div class="brand-row">
-        <div class="logo-box">D</div>
-        <div>
-          <h2>Добредојде во MODEL D</h2>
-          <p class="subtext">Најави се за пристап до AI 3D CAD & Slicer</p>
-        </div>
-      </div>
-
-      <form id="loginForm">
-        <div class="form-group">
-          <label>Име и Презиме</label>
-          <input id="loginName" type="text" required placeholder="Пр. Јован Тасевски" />
-        </div>
-        <div class="form-group">
-          <label>Е-пошта или Телефон</label>
-          <input id="loginContact" type="text" required placeholder="jovan@email.com / 07X XXX XXX" />
-        </div>
-        <button type="submit" class="btn-primary">Продолжи кон избор на услуга &rarr;</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- POPUP 2: SERVICE SELECTION MODAL -->
-  <div id="serviceModal" class="modal-backdrop hidden">
-    <div class="modal-card wide">
-      <div style="text-align:center;">
-        <span class="badge">Чекор 2 од 2</span>
-        <h2 style="margin-top:8px;">Одбери начин на користење</h2>
-        <p class="subtext">Како сакаш да го користиш Model D денес?</p>
-      </div>
-
-      <div class="service-grid">
-        <button type="button" class="service-card" onclick="selectService('full')">
-          <div>
-            <div style="font-size:24px;">📦</div>
-            <h3>Целосна услуга</h3>
-            <div class="tag-blue">Text &rarr; 3D Печатен предмет</div>
-            <p>Ние го генерираме 3D моделот, го проверуваме, го сечеме и ти го доставуваме готов испринтан физички предмет.</p>
-          </div>
-          <div class="foot">Вклучува: Цена во денари + Директна нарачка &rarr;</div>
-        </button>
-
-        <button type="button" class="service-card green" onclick="openSoftwareSetup()">
-          <div>
-            <div style="font-size:24px;">⚙️</div>
-            <h3>Само Софтвер</h3>
-            <div class="tag-green">За сопствен 3D печатач (DIY)</div>
-            <p>Персонализирај го според твојот 3D печатач и Slicer. Добиваш готов STL фајл и точни Slicer параметри за печатење.</p>
-          </div>
-          <div class="foot">Вклучува: Slicer подесувања + STL Download &rarr;</div>
-        </button>
-      </div>
-
-      <div id="softwareSetupBox" class="setup-box hidden">
-        <div style="font-size:13px; font-weight:700; color:#34d399;">Персонализација на твојот 3D печатач и Slicer</div>
-        <div class="setup-grid">
-          <div>
-            <label>Големина на печатач (Build Volume)</label>
-            <select id="printerSizeSelect">
-              <option value="180x180x180">Мал (180 &times; 180 &times; 180 mm — Prusa Mini / A1 Mini)</option>
-              <option value="220x220x250" selected>Стандарден (220 &times; 220 &times; 250 mm — Ender 3 / Prusa MK3/MK4)</option>
-              <option value="256x256x256">Среден (256 &times; 256 &times; 256 mm — Bambu Lab P1S / X1C)</option>
-              <option value="300x300x400">Голем (300 &times; 300 &times; 400 mm — CR-10 / Sidewinder)</option>
-              <option value="400x400x400">XL Индустриски (400 &times; 400 &times; 400 mm)</option>
-            </select>
-          </div>
-          <div>
-            <label>Кој Slicer софтвер го користиш?</label>
-            <select id="slicerSelect">
-              <option value="PrusaSlicer">PrusaSlicer</option>
-              <option value="UltiMaker Cura">UltiMaker Cura</option>
-              <option value="Bambu Studio">Bambu Studio</option>
-              <option value="OrcaSlicer">OrcaSlicer</option>
-            </select>
-          </div>
-        </div>
-        <button type="button" class="btn-emerald" onclick="confirmSoftwareMode()">Зачувај подесувања и започни &rarr;</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ORDER MODAL -->
-  <div id="orderModal" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <h2 style="font-size:18px;">Потврди 3D Нарачка</h2>
-      <p class="subtext" style="margin-bottom:14px;">Проверениот Watertight STL фајл ќе биде испратен на производство.</p>
-      <div class="form-group">
-        <label>Име и Презиме</label>
-        <input id="orderName" type="text" />
-      </div>
-      <div class="form-group">
-        <label>Телефон / Контакт</label>
-        <input id="orderContact" type="text" />
-      </div>
-      <div class="stats-card" style="margin-bottom:14px;">
-        <div class="stat-row">
-          <span class="stat-label">Вкупно за плаќање:</span>
-          <span id="orderModalPrice" style="font-weight:800; color:#38bdf8; font-size:16px;">0 ден.</span>
-        </div>
-      </div>
-      <div style="display:flex; gap:10px;">
-        <button type="button" class="pill-btn" style="flex:1; border-radius:10px; padding:10px;" onclick="closeOrderModal()">Откажи</button>
-        <button type="button" class="btn-primary" style="flex:1;" onclick="submitOrder()">Потврди нарачка</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- HEADER -->
-  <header>
-    <div class="header-left">
-      <div class="logo-box" style="width:34px; height:34px; font-size:17px;">D</div>
-      <div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="brand-title">MODEL <span>D</span></span>
-          <span id="modeBadge" class="badge">Целосна услуга</span>
-        </div>
-        <div style="font-size:11px; color:#94a3b8;">AI Generative CAD & Automated 3D Print Pipeline</div>
-      </div>
-    </div>
-    <div class="header-right">
-      <span id="userBadge" style="font-size:12px; color:#cbd5e1;"></span>
-      <button class="pill-btn" onclick="openServiceSwitcher()">Смени режим</button>
+<div class="app">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Model D, почетна">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#14171b"/><path d="M8 11h16M8 16h16M8 21h16" stroke="#ff6a2b" stroke-width="3" stroke-linecap="round"/></svg>
+      <span><b>Model D</b><small>3D печатење од опис, слика или скица</small></span>
+    </a>
+    <span class="grow"></span>
+    <div class="seg" role="radiogroup" aria-label="Тип на услуга" id="modeSeg">
+      <button type="button" role="radio" data-mode="full" aria-checked="true" title="Ние го печатиме и го испорачуваме предметот">Целосна услуга</button>
+      <button type="button" role="radio" data-mode="software" aria-checked="false" title="Добиваш проверени STL и G-code фајлови за свој печатач">Само софтвер</button>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE -->
-  <main>
-    <!-- LEFT: CHAT -->
-    <section class="panel">
-      <div class="panel-header">
-        <span class="panel-title">1. AI Инженер Консултант</span>
-        <button class="link-btn" onclick="resetChat()">Нов модел</button>
-      </div>
+  <div class="banner" id="banner" role="status"><span id="bannerText"></span><button type="button" id="bannerBtn">Пробај повторно</button></div>
 
-      <div id="chatMessages">
-        <div class="msg-ai">
-          Добредојде во <strong style="color:#38bdf8;">Model D</strong>! Опиши што сакаш да испринташ. Ако фалат димензии или намена, ќе те прашам за да гарантирам 100% физички исправен 3D модел.
+  <main class="work">
+    <section class="panel chat" aria-label="Разговор со асистентот">
+      <header><h2>Асистент</h2><button type="button" class="link-btn" id="newBtn">Нов модел</button></header>
+      <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <div class="composer">
+        <div class="row">
+          <button type="button" class="icon-btn" id="imgBtn" title="Слика или скица" aria-label="Слика или скица">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>
+          </button>
+          <textarea id="inp" rows="1" maxlength="1200" placeholder="Пр. чаша за кафе 250 ml, висока 10 cm" aria-label="Опиши го предметот"></textarea>
+          <button type="button" class="btn" id="sendBtn">Прати</button>
         </div>
+        <p class="fine">Текстот се обработува од AI провајдери за да се направи моделот. <a href="privacy.html" target="_blank" rel="noopener">Приватност</a></p>
       </div>
-
-      <form id="chatForm" class="chat-form">
-        <input id="chatInput" type="text" placeholder="Пр. Чаша 250ml за кафе..." />
-        <button type="submit" id="sendBtn" class="send-btn">Прати</button>
-      </form>
     </section>
 
-    <!-- CENTER: 3D VIEWPORT -->
-    <section class="viewport-panel">
-      <div class="viewport-bar">
-        <span id="viewerStatus" class="status-chip">Чекам 3D модел...</span>
-        <button class="wire-btn" onclick="toggleWireframe()">Wireframe</button>
+    <section class="panel stage" aria-label="3D преглед">
+      <canvas id="cv" aria-label="3D преглед на моделот, може да се врти со глувче или прст"></canvas>
+      <div class="tools">
+        <button type="button" id="tSup" aria-pressed="true" disabled>Потпори</button>
+        <button type="button" id="tWire" aria-pressed="false" disabled>Мрежа</button>
+        <button type="button" id="tRot" aria-pressed="true">Ротација</button>
       </div>
-
-      <div id="loadingOverlay" class="hidden">
-        <div class="spinner"></div>
-        <p style="font-size:12px; color:#7dd3fc;">Генерирам 3D модел, проверувам физика и сечам во PrusaSlicer...</p>
-      </div>
-
-      <div id="canvasContainer"></div>
-    </section>
-
-    <!-- RIGHT: ANALYSIS & ACTIONS -->
-    <section class="panel">
-      <div class="panel-header">
-        <span id="rightPanelTitle" class="panel-title">2. Slicer Анализа & Цена</span>
-      </div>
-
-      <div class="right-scroll">
-        <div>
-          <div class="rec-box">
-            <div class="rec-title">AI Препорака за материјал: <span id="recMaterialBadge" style="color:#fff;">—</span></div>
-            <div id="materialReasonText" class="rec-text">
-              AI препораката за соодветна пластика ќе се појави овде откако ќе го опишете предметот.
-            </div>
-          </div>
-
-          <!-- FULL SERVICE PANEL -->
-          <div id="fullServicePanel" style="display:flex; flex-direction:column; gap:12px;">
-            <div>
-              <label>Вид на пластика (Филамент)</label>
-              <select id="materialSelect" onchange="recalculatePrice()">
-                <option value="PLA">PLA (Стандардна, еколошка)</option>
-                <option value="PETG">PETG (Цврста, отпорна на влага и топлина)</option>
-                <option value="ABS">ABS (Индустриска, висока температура)</option>
-                <option value="TPU">TPU (Флексибилна, гумена)</option>
-              </select>
-            </div>
-
-            <div class="stats-card">
-              <div class="stat-row"><span class="stat-label">Физика & Supports:</span><span id="statPhysics" class="stat-val green">—</span></div>
-              <div class="stat-row"><span class="stat-label">Димензии (mm):</span><span id="statDimensions" class="stat-val">—</span></div>
-              <div class="stat-row"><span class="stat-label">Потрошен материјал:</span><span id="statGrams" class="stat-val">0 g</span></div>
-              <div class="stat-row"><span class="stat-label">Проценето време:</span><span id="statTime" class="stat-val">—</span></div>
-              <div class="stat-row"><span class="stat-label">Трошок пластика:</span><span id="statMatCost" class="stat-val">0 ден.</span></div>
-              <div class="price-row">
-                <span style="font-weight:700; color:#fff;">Крајна цена:</span>
-                <span id="statTotalPrice" class="total-price">0 ден.</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- SOFTWARE ONLY PANEL -->
-          <div id="softwareOnlyPanel" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
-            <div class="green-info">
-              <div class="stat-row"><span class="stat-label">Твој Slicer:</span><span id="activeSlicerLabel" class="stat-val green">PrusaSlicer</span></div>
-              <div class="stat-row"><span class="stat-label">Твој Печатач:</span><span id="activePrinterLabel" class="stat-val">220x220x250 mm</span></div>
-              <div class="stat-row"><span class="stat-label">Собира на плоча:</span><span id="bedFitStatus" class="stat-val green">Чекам модел...</span></div>
-            </div>
-
-            <div class="stats-card">
-              <div style="font-size:11px; font-weight:700; color:#34d399; text-transform:uppercase;">Точни Slicer Подесувања</div>
-              <div class="stat-row"><span class="stat-label">Layer Height:</span><span id="setLayerHeight" class="stat-val">0.20 mm</span></div>
-              <div class="stat-row"><span class="stat-label">Infill (Исполнетост):</span><span id="setInfill" class="stat-val">20% (Gyroid)</span></div>
-              <div class="stat-row"><span class="stat-label">Ѕидови (Perimeters):</span><span id="setWalls" class="stat-val">3 (1.2 mm)</span></div>
-              <div class="stat-row"><span class="stat-label">Supports (Потпори):</span><span id="setSupports" class="stat-val amber">Auto</span></div>
-              <div class="stat-row"><span class="stat-label">Nozzle Temp:</span><span id="setNozzle" class="stat-val">210°C</span></div>
-              <div class="stat-row"><span class="stat-label">Bed Temp:</span><span id="setBed" class="stat-val">60°C</span></div>
-              <div class="stat-row"><span class="stat-label">Брзина / Adhesion:</span><span id="setSpeedAdhesion" class="stat-val">50 mm/s / Brim</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <button id="orderBtn" class="btn-primary" disabled onclick="openOrderModal()">Порачај 3D Печатење</button>
-          <a id="downloadStlBtn" href="#" download class="btn-emerald disabled hidden">⬇ Спушти STL фајл</a>
+      <div class="bedlabel">Плоча 300 × 300 mm</div>
+      <div class="legend"><span><i style="background:#e9e5da"></i>Модел</span><span><i style="background:var(--support)"></i>Потпори</span></div>
+      <div class="empty" id="empty"><div><strong>Тука се појавува твојот модел</strong><span>Опиши предмет лево или качи слика.</span></div></div>
+      <div class="vfail" id="vfail" role="alert"></div>
+      <div class="progress" id="prog" role="status" aria-live="polite">
+        <div class="card">
+          <h3 id="progTitle">Правам модел</h3>
+          <p class="sub" id="progSub">Обично трае 1–3 минути. Не го затворај прозорецот.</p>
+          <ol class="steps" id="steps"></ol>
+          <div class="meta"><span id="progDetail"></span><span id="progTime">0 s</span></div>
+          <button type="button" class="cancel" id="cancelBtn">Откажи</button>
         </div>
       </div>
     </section>
+
+    <aside class="panel stats" aria-label="Статистики и цена">
+      <header><h2>Печатење и цена</h2></header>
+      <div class="side" id="side"><p class="placeholder">Откако ќе се направи моделот, тука ги гледаш материјалот, времето, потпорите и цената.</p></div>
+    </aside>
   </main>
 
-  <script>
-    const BACKEND_URL = "https://modeld-production.up.railway.app";
-    const MATERIAL_RATES = { PLA: 1.5, PETG: 1.8, ABS: 1.7, TPU: 2.6 };
+  <div id="notice" role="region" aria-label="Известување">
+    <span>Страницата нема реклами и не ве следи. Во прелистувачот се памти само изборот на услуга. <a href="privacy.html">Повеќе</a></span>
+    <button type="button" id="noticeOk">Во ред</button>
+  </div>
 
-    let userState = {
-      name: "",
-      contact: "",
-      serviceMode: "full",
-      printerBed: "220x220x250",
-      slicerSoftware: "PrusaSlicer"
-    };
+  <footer class="foot">
+    <span>© <span id="yr"></span> <span data-site="company"></span></span>
+    <a href="privacy.html">Политика за приватност</a>
+    <a href="terms.html">Услови за користење</a>
+    <a id="mailLink" href="#"><span data-site="email"></span></a>
+    <span class="grow"></span>
+    <span id="ver"></span>
+  </footer>
+</div>
 
-    let chatHistory = [];
-    let currentModelData = null;
+<dialog id="orderDlg" aria-labelledby="orderTitle">
+  <form method="dialog" id="orderForm" novalidate>
+    <h2 id="orderTitle">Нарачка</h2>
+    <div id="orderSummary" class="placeholder"></div>
+    <label class="field"><span>Име и презиме</span><input id="oName" autocomplete="name" maxlength="80" required></label>
+    <label class="field"><span>Телефон или email</span><input id="oContact" autocomplete="tel email" maxlength="120" required><small>Ќе те контактираме за испорака и плаќање.</small></label>
+    <div class="row2">
+      <label class="field"><span>Количина</span><input id="oQty" type="number" min="1" max="50" value="1"></label>
+    </div>
+    <label class="field"><span>Забелешка (опционално)</span><textarea id="oNote" rows="2" maxlength="500"></textarea></label>
+    <label class="check"><input type="checkbox" id="oConsent"><span>Ја прочитав <a href="privacy.html" target="_blank" rel="noopener">Политиката за приватност</a> и ги прифаќам <a href="terms.html" target="_blank" rel="noopener">Условите</a>.</span></label>
+    <div class="formerr" id="oErr" role="alert"></div>
+    <div class="row2"><button type="button" class="btn ghost" id="oCancel">Откажи</button><button type="submit" class="btn" id="oSend">Испрати нарачка</button></div>
+  </form>
+  <div class="dbody success" id="orderDone" hidden>
+    <div class="big">Нарачката е примена</div>
+    <div>Број: <b id="oId"></b></div>
+    <div id="oMsg"></div>
+    <button type="button" class="btn" id="oClose">Затвори</button>
+  </div>
+</dialog>
 
-    document.getElementById("loginForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      userState.name = document.getElementById("loginName").value.trim();
-      userState.contact = document.getElementById("loginContact").value.trim();
-      document.getElementById("userBadge").textContent = `👤 ${userState.name}`;
-      document.getElementById("orderName").value = userState.name;
-      document.getElementById("orderContact").value = userState.contact;
-      document.getElementById("loginModal").classList.add("hidden");
-      document.getElementById("serviceModal").classList.remove("hidden");
-    });
+<dialog id="imgDlg" aria-labelledby="imgTitle">
+  <div class="dbody">
+    <h2 id="imgTitle">Модел од слика или скица</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabUp" aria-selected="true">Качи слика</button>
+      <button type="button" role="tab" id="tabSk" aria-selected="false">Нацртај скица</button>
+    </div>
+    <div id="paneUp">
+      <label class="field"><span>Слика (PNG, JPG или WEBP)</span><input type="file" id="file" accept="image/png,image/jpeg,image/webp"></label>
+      <img id="prev" alt="Избрана слика">
+    </div>
+    <div id="paneSk" hidden>
+      <canvas id="sk" width="640" height="640" aria-label="Површина за цртање"></canvas>
+      <div class="tools2"><label>Дебелина <input type="range" id="bw" min="2" max="24" value="6"></label><button type="button" class="btn ghost" id="er" style="height:34px">Гумичка</button><button type="button" class="btn ghost" id="cl" style="height:34px">Исчисти</button></div>
+    </div>
+    <div class="row2">
+      <label class="field"><span>Висина (mm)</span><input type="number" id="ih" min="15" max="220" value="80"></label>
+      <label class="field"><span>Материјал</span><select id="im"></select></label>
+    </div>
+    <p class="fine" style="margin:0">Не качувај слики на други луѓе или заштитени дела. <a href="privacy.html" target="_blank" rel="noopener">Како се користи сликата</a></p>
+    <div class="formerr" id="iErr" role="alert"></div>
+    <div class="row2"><button type="button" class="btn ghost" id="iCancel">Откажи</button><button type="button" class="btn" id="iGo">Направи модел</button></div>
+  </div>
+</dialog>
 
-    function openServiceSwitcher() {
-      document.getElementById("softwareSetupBox").classList.add("hidden");
-      document.getElementById("serviceModal").classList.remove("hidden");
-    }
+<script type="module">
+const SITE = window.SITE || {};
+const qs = new URLSearchParams(location.search);
+const API = (qs.get('api') || SITE.api || '').replace(/\/$/, '');
+const $ = (s, r = document) => r.querySelector(s);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    function openSoftwareSetup() {
-      document.getElementById("softwareSetupBox").classList.remove("hidden");
-    }
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'text') e.textContent = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) { if (c == null) continue; e.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return e;
+}
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+};
 
-    function selectService(mode) {
-      userState.serviceMode = mode;
-      document.getElementById("serviceModal").classList.add("hidden");
-      applyServiceModeUI();
-    }
+/* ---------- состојба ---------- */
+const DEFAULT_CONFIG = { materials: { PLA: { label: 'PLA', note: 'стандардна пластика', price_per_g: 1.5 }, PETG: { label: 'PETG', note: 'поиздржлива', price_per_g: 1.8 }, ABS: { label: 'ABS', note: 'отпорна на топлина', price_per_g: 1.7 }, TPU: { label: 'TPU', note: 'флексибилна', price_per_g: 2.6 } }, markup: 3, currency: 'ден.' };
+const state = { cfg: DEFAULT_CONFIG, mode: store.get('md_mode') === 'software' ? 'software' : 'full', history: [], busy: false, result: null, material: 'PLA', job: null, lastText: '', rated: {} };
 
-    function confirmSoftwareMode() {
-      userState.serviceMode = "software";
-      userState.printerBed = document.getElementById("printerSizeSelect").value;
-      userState.slicerSoftware = document.getElementById("slicerSelect").value;
-      document.getElementById("serviceModal").classList.add("hidden");
-      applyServiceModeUI();
-    }
+/* ---------- мрежа ---------- */
+class NetError extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
+async function api(path, { method = 'GET', body, timeout = 25000 } = {}) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const r = await fetch(API + path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal });
+    let data = null;
+    try { data = await r.json(); } catch (_) {}
+    return { ok: r.ok, status: r.status, data };
+  } catch (e) {
+    throw new NetError(e && e.name === 'AbortError' ? 'timeout' : 'network', String(e));
+  } finally { clearTimeout(timer); }
+}
+const fmtMoney = n => new Intl.NumberFormat('mk-MK').format(Math.round(n)) + ' ден.';
+const fmtTime = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} ч ${r} мин` : `${r} мин`; };
 
-    function applyServiceModeUI() {
-      const badge = document.getElementById("modeBadge");
-      const title = document.getElementById("rightPanelTitle");
-      const fullPanel = document.getElementById("fullServicePanel");
-      const softPanel = document.getElementById("softwareOnlyPanel");
-      const orderBtn = document.getElementById("orderBtn");
-      const dlBtn = document.getElementById("downloadStlBtn");
+/* ---------- банер ---------- */
+const banner = $('#banner'), bannerText = $('#bannerText'), bannerBtn = $('#bannerBtn');
+let bannerAction = null;
+function showBanner(text, { bad = false, action = null, label = 'Пробај повторно' } = {}) {
+  bannerText.textContent = text; banner.classList.toggle('bad', bad); banner.classList.add('show');
+  bannerAction = action; bannerBtn.hidden = !action; bannerBtn.textContent = label;
+}
+function hideBanner() { banner.classList.remove('show'); }
+bannerBtn.addEventListener('click', () => bannerAction && bannerAction());
+addEventListener('offline', () => showBanner('Нема интернет врска.', { bad: true }));
+addEventListener('online', () => checkHealth());
 
-      if (userState.serviceMode === "software") {
-        badge.textContent = `Само Софтвер (${userState.slicerSoftware})`;
-        badge.className = "badge green";
-        title.textContent = "2. Slicer Подесувања & STL";
-        title.className = "panel-title green";
-        fullPanel.classList.add("hidden");
-        softPanel.classList.remove("hidden");
-        orderBtn.classList.add("hidden");
-        dlBtn.classList.remove("hidden");
-        document.getElementById("activeSlicerLabel").textContent = userState.slicerSoftware;
-        document.getElementById("activePrinterLabel").textContent = userState.printerBed + " mm";
-        checkBedFit();
-      } else {
-        badge.textContent = "Целосна услуга";
-        badge.className = "badge";
-        title.textContent = "2. Slicer Анализа & Цена";
-        title.className = "panel-title";
-        softPanel.classList.add("hidden");
-        fullPanel.classList.remove("hidden");
-        dlBtn.classList.add("hidden");
-        orderBtn.classList.remove("hidden");
-      }
-    }
+async function checkHealth() {
+  try {
+    const r = await api('/api/health', { timeout: 15000 });
+    if (!r.ok) throw new NetError('http', 'health');
+    hideBanner();
+    $('#ver').textContent = 'v' + (r.data.version || '');
+    if (r.data.tripo_enabled === false || r.data.groq_enabled === false) showBanner('Серверот не е целосно подесен. Генерирањето можеби нема да работи.');
+    const c = await api('/api/config', { timeout: 15000 });
+    if (c.ok && c.data && c.data.materials) { state.cfg = c.data; buildMaterialSelect(); }
+  } catch (e) {
+    showBanner('Серверот не одговара. Можеби се буди, па пробај повторно за 20 секунди.', { bad: true, action: checkHealth });
+  }
+}
 
-    function checkBedFit() {
-      if (!currentModelData || !currentModelData.stats) return;
-      const dims = currentModelData.stats.dimensions_mm;
-      const bed = userState.printerBed.split("x").map(Number);
-      const fits = dims[0] <= bed[0] && dims[1] <= bed[1] && dims[2] <= bed[2];
-      const fitEl = document.getElementById("bedFitStatus");
-      if (fits) {
-        fitEl.textContent = `✅ Да (${dims.join("×")} mm)`;
-        fitEl.style.color = "#34d399";
-      } else {
-        fitEl.textContent = `⚠️ Преголемо (${dims.join("×")} mm)`;
-        fitEl.style.color = "#fb7185";
-      }
-    }
+/* ---------- чат ---------- */
+const msgs = $('#msgs'), inp = $('#inp'), sendBtn = $('#sendBtn');
+function scrollMsgs() { msgs.scrollTop = msgs.scrollHeight; }
+function addMsg(kind, text, retry) {
+  const m = el('div', { class: 'msg ' + kind, text });
+  if (retry) m.append(el('button', { class: 'retry', type: 'button', text: 'Пробај повторно', onclick: () => { m.remove(); retry(); } }));
+  msgs.append(m); scrollMsgs(); return m;
+}
+let typingEl = null;
+function setTyping(on) {
+  if (on && !typingEl) { typingEl = el('div', { class: 'typing', 'aria-label': 'Асистентот пишува' }, el('i'), el('i'), el('i')); msgs.append(typingEl); scrollMsgs(); }
+  if (!on && typingEl) { typingEl.remove(); typingEl = null; }
+}
+function setBusy(b) { state.busy = b; sendBtn.disabled = b; $('#imgBtn').disabled = b; inp.disabled = b; if (!b) inp.focus({ preventScroll: true }); }
+const WELCOME = 'Опиши што сакаш да отпечатиш: предмет, големина и за што ќе служи. Или качи слика или скица.';
+const EXAMPLES = ['Ваза 15 cm со геометриски шарки', 'Куче што седи, 12 cm, за декор', 'Држач за телефон со наклон', 'Новогодишна елка 10 cm'];
+function resetChat() {
+  state.history = []; state.result = null; msgs.replaceChildren(); addMsg('ai', WELCOME);
+  const chips = $('#chips'); chips.replaceChildren(...EXAMPLES.map(t => el('button', { type: 'button', text: t, onclick: () => { inp.value = t; send(); } })));
+  chips.hidden = false; renderSide(); viewer.clear(); setProgress(false); $('#empty').style.display = '';
+}
+async function send(textArg) {
+  const text = (textArg ?? inp.value).trim();
+  if (!text || state.busy) return;
+  inp.value = ''; autosize(); $('#chips').hidden = true;
+  addMsg('me', text); state.history.push({ role: 'user', content: text }); state.lastText = text;
+  await runChat();
+}
+async function runChat() {
+  setBusy(true); setTyping(true);
+  try {
+    const r = await api('/api/generate', { method: 'POST', body: { history: state.history, service_mode: state.mode }, timeout: 45000 });
+    setTyping(false);
+    const d = r.data || {};
+    if (d.status === 'needs_info') { addMsg('ai', d.message); state.history.push({ role: 'assistant', content: d.message }); setBusy(false); }
+    else if (d.status === 'processing' && d.job_id) { state.history.push({ role: 'assistant', content: 'Правам модел.' }); startJob(d.job_id, d.stages); }
+    else { addMsg('err', d.message || `Серверот врати грешка (${r.status}).`, runChat); setBusy(false); }
+  } catch (e) {
+    setTyping(false);
+    addMsg('err', e.kind === 'timeout' ? 'Серверот предолго не одговара.' : 'Нема врска со серверот.', runChat); setBusy(false);
+    checkHealth();
+  }
+}
 
-    function appendMessage(role, text) {
-      const container = document.getElementById("chatMessages");
-      const div = document.createElement("div");
-      div.className = role === "user" ? "msg-user" : "msg-ai";
-      div.textContent = text;
-      container.appendChild(div);
-      container.scrollTop = container.scrollHeight;
-    }
+/* ---------- задача и прогрес ---------- */
+const prog = $('#prog'), steps = $('#steps');
+let tick = null;
+function setProgress(on) { prog.classList.toggle('show', on); $('#empty').style.display = on ? 'none' : (state.result ? 'none' : ''); if (!on && tick) { clearInterval(tick); tick = null; } }
+function renderSteps(stages, idx) {
+  steps.replaceChildren(...stages.map((s, i) => el('li', { class: i < idx ? 'done' : i === idx ? 'now' : '' }, el('span', { class: 'dot' }), s.label)));
+}
+function startJob(jobId, stages) {
+  const t0 = Date.now();
+  state.job = { id: jobId, cancelled: false, fails: 0 };
+  const st = stages && stages.length ? stages : (state.cfg.stages || []);
+  renderSteps(st, 0); $('#progDetail').textContent = ''; $('#progTime').textContent = '0 s';
+  $('#progTitle').textContent = 'Правам модел';
+  setProgress(true);
+  tick = setInterval(() => { $('#progTime').textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
+  poll(state.job, st);
+}
+async function poll(job, stages) {
+  if (job.cancelled) return;
+  try {
+    const r = await api('/api/job/' + encodeURIComponent(job.id), { timeout: 15000 });
+    if (job.cancelled) return;
+    job.fails = 0;
+    const d = r.data || {};
+    if (d.status === 'ready') { finishJob(d); return; }
+    if (d.status === 'failed') { failJob(d.message || 'Генерирањето не успеа.'); return; }
+    if (d.status === 'processing') {
+      renderSteps(d.stages || stages, d.stage_index || 0);
+      $('#progDetail').textContent = d.detail || '';
+    } else { failJob(d.message || 'Неочекуван одговор од серверот.'); return; }
+  } catch (e) {
+    if (++job.fails >= 6) { failJob('Ја изгубивме врската со серверот. Пробај повторно.'); return; }
+  }
+  setTimeout(() => poll(job, stages), 2000);
+}
+function failJob(message) {
+  const lastH = state.history[state.history.length - 1];
+  if (lastH && lastH.role === 'assistant' && lastH.content === 'Правам модел.') state.history.pop();
+  state.job = null; setProgress(false); setBusy(false);
+  addMsg('err', message, state.lastText ? runChat : null);
+}
+$('#cancelBtn').addEventListener('click', () => { const lh = state.history[state.history.length - 1]; if (lh && lh.role === 'assistant' && lh.content === 'Правам модел.') state.history.pop(); if (state.job) state.job.cancelled = true; state.job = null; setProgress(false); setBusy(false); addMsg('ai', 'Откажано. Генерирањето на серверот може да заврши, но резултатот нема да се прикаже.'); });
+function finishJob(res) {
+  state.job = null; state.result = res; state.material = res.recommended_material in state.cfg.materials ? res.recommended_material : 'PLA';
+  setProgress(false); setBusy(false);
+  addMsg('ai', res.message || 'Моделот е готов.');
+  state.history.push({ role: 'assistant', content: 'Моделот е готов.' });
+  $('#empty').style.display = 'none';
+  renderSide();
+  viewer.show(API + res.stl_url, res.supports || []);
+  if (matchMedia('(max-width:960px)').matches) $('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
-    function resetChat() {
-      chatHistory = [];
-      currentModelData = null;
-      document.getElementById("chatMessages").innerHTML =
-        '<div class="msg-ai">Нов проект! Опиши што сакаш да креираме со димензии и намена.</div>';
-      document.getElementById("viewerStatus").textContent = "Чекам 3D модел...";
-      document.getElementById("orderBtn").disabled = true;
-      document.getElementById("downloadStlBtn").classList.add("disabled");
-    }
+/* ---------- статистики ---------- */
+const side = $('#side');
+const matOrder = () => Object.keys(state.cfg.materials);
+function buildMaterialSelect() { const s = $('#im'); s.replaceChildren(...matOrder().map(k => el('option', { value: k, text: k }))); }
+function renderSide() {
+  const r = state.result;
+  if (!r) { side.replaceChildren(el('p', { class: 'placeholder', text: 'Откако ќе се направи моделот, тука ги гледаш материјалот, времето, потпорите и цената.' })); return; }
+  const cfg = state.cfg.materials, m = state.material, p = r.prices[m], st = r.stats;
+  const nodes = [];
 
-    document.getElementById("chatForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("chatInput");
-      const text = input.value.trim();
-      if (!text) return;
+  // материјал
+  const matBox = el('div', { class: 'sec' }, el('h3', { text: 'Материјал' }));
+  const grid = el('div', { class: 'mats', role: 'radiogroup', 'aria-label': 'Материјал' });
+  matOrder().forEach(k => {
+    const b = el('button', { type: 'button', class: 'mat', role: 'radio', 'aria-checked': String(k === m), onclick: () => { state.material = k; renderSide(); } },
+      el('b', null, k, k === r.recommended_material ? el('span', { class: 'rec', text: 'препорачано' }) : null),
+      el('span', { text: fmtMoney(r.prices[k].price_mkd) }));
+    grid.append(b);
+  });
+  matBox.append(grid, el('p', { class: 'why', text: `${r.recommended_material}: ${r.material_reason}` }));
+  nodes.push(matBox);
 
-      input.value = "";
-      appendMessage("user", text);
-      chatHistory.push({ role: "user", content: text });
+  // податоци од слајсер
+  const supp = (r.checks.find(c => c.id === 'supports') || {}).detail || '';
+  const dl = el('dl', { class: 'read' },
+    el('dt', { text: 'Димензии' }), el('dd', { text: st.dimensions_mm.join(' × ') + ' mm' }),
+    el('dt', { text: 'Тежина' }), el('dd', { text: p.grams + ' g' }),
+    el('dt', { text: 'Време за печатење' }), el('dd', { text: fmtTime(st.print_minutes) }),
+    el('dt', { text: 'Потпори' }), el('dd', { text: st.slicer_ok ? (r.supports.length ? 'Да' : 'Не се потребни') : 'Непознато' }),
+    el('dt', { text: 'Цена на пластиката' }), el('dd', { text: fmtMoney(p.cost_mkd) }));
+  const readBox = el('div', { class: 'sec' }, el('h3', { text: 'Од слајсерот' }), dl);
+  if (st.is_estimate) readBox.append(el('p', { class: 'why', text: 'Слајсерот не успеа, па тежината, времето и цената се проценка.' }));
+  nodes.push(readBox);
 
-      const overlay = document.getElementById("loadingOverlay");
-      const sendBtn = document.getElementById("sendBtn");
-      overlay.classList.remove("hidden");
-      sendBtn.disabled = true;
+  // цена + акции
+  const price = el('div', { class: 'price' },
+    el('div', { class: 'lbl' }, 'Цена за печатење', st.is_estimate ? el('span', { class: 'tag', text: 'проценка' }) : null),
+    el('div', { class: 'num' }, String(new Intl.NumberFormat('mk-MK').format(p.price_mkd)), el('small', { text: 'ден.' })),
+    el('div', { class: 'cap', text: `Цена на пластика ${fmtMoney(p.cost_mkd)} × ${state.cfg.markup}` }));
+  const actions = el('div', { class: 'actions' });
+  if (state.mode === 'full') {
+    actions.append(el('button', { type: 'button', class: 'btn block', id: 'orderBtn', text: 'Нарачај печатење', onclick: openOrder }));
+    nodes.push(price, actions);
+  } else {
+    const dls = el('div', { class: 'dl' },
+      el('a', { href: API + r.stl_url, download: `model-${r.model_id}.stl`, text: 'Преземи STL' }),
+      el('a', { href: r.gcode_url ? API + r.gcode_url : '#', download: `model-${r.model_id}.gcode`, 'aria-disabled': String(!r.gcode_url), text: 'Преземи G-code' }));
+    actions.append(dls);
+    if (!r.gcode_url) actions.append(el('p', { class: 'why', text: 'G-code нема, бидејќи слајсерот не успеа. STL фајлот е исправен за печатење во твој слајсер.' }));
+    actions.append(el('button', { type: 'button', class: 'link-btn', text: `Сакаш и печатење од нас? Цена: ${fmtMoney(p.price_mkd)}. Префрли на целосна услуга.`, onclick: () => setMode('full') }));
+    nodes.push(el('div', { class: 'sec' }, el('h3', { text: 'Фајлови за печатач' }), actions));
+  }
 
+  // проверки
+  const list = el('ul', { class: 'checks' }, r.checks.map(c => {
+    const cls = c.ok === true ? 'ok' : c.ok === false ? 'no' : 'nf';
+    const ic = c.ok === true ? '✓' : c.ok === false ? '!' : 'i';
+    return el('li', { class: cls }, el('span', { class: 'ic', 'aria-hidden': 'true', text: ic }),
+      el('span', null, el('span', { class: 'sr', text: c.ok === true ? 'Во ред: ' : c.ok === false ? 'Внимание: ' : 'Информација: ' }), c.label, el('small', { text: c.detail })));
+  }));
+  nodes.push(el('div', { class: 'sec' }, el('h3', { text: 'Проверки' }), list));
+
+  // подесувања на слајсер
+  const ss = r.slicer_settings || {};
+  const labels = { layer_height: 'Висина на слој', infill: 'Пополнување', walls: 'Ѕидови', supports: 'Потпори', nozzle_temp: 'Млазница', bed_temp: 'Плоча', print_speed: 'Брзина', adhesion: 'Прилепување' };
+  const keys = Object.keys(ss).filter(k => labels[k]);
+  if (keys.length) nodes.push(el('details', { class: 'slicer-set' }, el('summary', { text: 'Подесувања за печатење' }), el('dl', null, keys.flatMap(k => [el('dt', { text: labels[k] }), el('dd', { text: String(ss[k]) })]))));
+
+  // feedback
+  const fbBox = el('div', { class: 'fb' });
+  const done = state.rated[r.model_id];
+  if (done) fbBox.append('Благодариме за оценката.');
+  else {
+    fbBox.append('Дали моделот го прикажува она што го побара?',
+      el('button', { type: 'button', 'aria-label': 'Да, одговара', onclick: () => rate(1) }, thumb(false), 'Да'),
+      el('button', { type: 'button', 'aria-label': 'Не, не одговара', onclick: () => rate(-1) }, thumb(true), 'Не'));
+  }
+  nodes.push(fbBox);
+  side.replaceChildren(...nodes);
+}
+function thumb(down) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', 'M7 11v9H4v-9h3zm0 0l4-8c1.5 0 2.5 1 2.2 2.6L12.8 9H19a2 2 0 011.97 2.3l-1.2 7A2 2 0 0117.8 20H7');
+  s.append(p); if (down) s.style.transform = 'scaleY(-1)'; return s;
+}
+async function rate(v) {
+  const r = state.result; if (!r) return;
+  state.rated[r.model_id] = v; renderSide();
+  try { await api('/api/feedback', { method: 'POST', body: { model_id: r.model_id, rating: v } }); } catch (_) {}
+  if (v === -1) addMsg('ai', 'Жал ми е. Пробај да го опишеш предметот поконкретно (изглед, големина, делови) и ќе пробам повторно. Твојата оценка му помага на системот да научи.');
+}
+
+/* ---------- режим ---------- */
+function setMode(m) {
+  state.mode = m; store.set('md_mode', m);
+  document.querySelectorAll('#modeSeg button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.mode === m)));
+  renderSide();
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+/* ---------- нарачка ---------- */
+const orderDlg = $('#orderDlg'), orderForm = $('#orderForm'), orderDone = $('#orderDone');
+function openOrder() {
+  const r = state.result; if (!r) return;
+  const p = r.prices[state.material];
+  $('#orderSummary').textContent = `${state.material} · ${r.stats.dimensions_mm.join(' × ')} mm · ${fmtTime(r.stats.print_minutes)} · ${fmtMoney(p.price_mkd)} по парче${r.stats.is_estimate ? ' (проценка)' : ''}`;
+  $('#oErr').textContent = ''; orderForm.hidden = false; orderDone.hidden = true;
+  orderDlg.showModal(); $('#oName').focus();
+}
+$('#oCancel').addEventListener('click', () => orderDlg.close());
+$('#oClose').addEventListener('click', () => orderDlg.close());
+orderForm.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const r = state.result, err = $('#oErr'); err.textContent = '';
+  const name = $('#oName').value.trim(), contact = $('#oContact').value.trim(), qty = parseInt($('#oQty').value, 10) || 1;
+  if (name.length < 2) { err.textContent = 'Внеси име и презиме.'; $('#oName').focus(); return; }
+  const digits = contact.replace(/\D/g, '');
+  if (!(contact.includes('@') || digits.length >= 7)) { err.textContent = 'Внеси валиден телефон или email.'; $('#oContact').focus(); return; }
+  if (!$('#oConsent').checked) { err.textContent = 'За да нарачаш, потврди дека ја прифаќаш политиката за приватност.'; $('#oConsent').focus(); return; }
+  const btn = $('#oSend'); btn.disabled = true; btn.textContent = 'Се праќа…';
+  try {
+    const res = await api('/api/order', { method: 'POST', body: { model_id: r.model_id, material: state.material, customer_name: name, customer_contact: contact, service_mode: 'full', quantity: qty, note: $('#oNote').value, consent: true, total_price_mkd: r.prices[state.material].price_mkd * qty }, timeout: 30000 });
+    const d = res.data || {};
+    if (d.status === 'confirmed') {
+      $('#oId').textContent = d.order_id; $('#oMsg').textContent = `Вкупно: ${fmtMoney(d.price_mkd)}. ${d.message || ''}`;
+      orderForm.hidden = true; orderDone.hidden = false;
+      addMsg('ai', `Нарачката ${d.order_id} е примена.`);
+    } else err.textContent = d.message || 'Нарачката не помина. Пробај повторно.';
+  } catch (e) { err.textContent = 'Нема врска со серверот. Пробај повторно.'; }
+  btn.disabled = false; btn.textContent = 'Испрати нарачка';
+});
+
+/* ---------- слика / скица ---------- */
+const imgDlg = $('#imgDlg'), cv = $('#sk'), ctx = cv.getContext('2d');
+let imgMode = 'up', imgData = null, drawing = false, erase = false, last = null;
+function clearCanvas() { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+clearCanvas();
+function setImgMode(m) {
+  imgMode = m; $('#paneUp').hidden = m !== 'up'; $('#paneSk').hidden = m !== 'sk';
+  $('#tabUp').setAttribute('aria-selected', String(m === 'up')); $('#tabSk').setAttribute('aria-selected', String(m === 'sk'));
+}
+$('#tabUp').addEventListener('click', () => setImgMode('up')); $('#tabSk').addEventListener('click', () => setImgMode('sk'));
+$('#imgBtn').addEventListener('click', () => { $('#iErr').textContent = ''; imgDlg.showModal(); });
+$('#iCancel').addEventListener('click', () => imgDlg.close());
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; };
+function dot(p) { ctx.fillStyle = erase ? '#fff' : '#000'; ctx.beginPath(); ctx.arc(p.x, p.y, (+$('#bw').value) / 2 * (erase ? 2.5 : 1), 0, 7); ctx.fill(); }
+cv.addEventListener('pointerdown', e => { drawing = true; last = pos(e); cv.setPointerCapture(e.pointerId); dot(last); });
+cv.addEventListener('pointermove', e => {
+  if (!drawing) return; const p = pos(e);
+  ctx.strokeStyle = erase ? '#fff' : '#000'; ctx.lineWidth = +$('#bw').value * (erase ? 2.5 : 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p;
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => cv.addEventListener(ev, () => { drawing = false; }));
+$('#er').addEventListener('click', function () { erase = !erase; this.textContent = erase ? 'Пенкало' : 'Гумичка'; });
+$('#cl').addEventListener('click', clearCanvas);
+$('#file').addEventListener('change', function () {
+  const f = this.files && this.files[0]; if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { $('#iErr').textContent = 'Дозволени се PNG, JPG или WEBP.'; return; }
+  const url = URL.createObjectURL(f), im = new Image();
+  im.onload = () => {
+    const s = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    imgData = c.toDataURL('image/jpeg', 0.9); $('#prev').src = imgData; $('#prev').style.display = 'block'; $('#iErr').textContent = '';
+    URL.revokeObjectURL(url);
+  };
+  im.onerror = () => { $('#iErr').textContent = 'Сликата не може да се отвори.'; };
+  im.src = url;
+});
+$('#iGo').addEventListener('click', async function () {
+  const data = imgMode === 'sk' ? cv.toDataURL('image/png') : imgData;
+  const err = $('#iErr'); err.textContent = '';
+  if (!data) { err.textContent = imgMode === 'sk' ? 'Прво нацртај скица.' : 'Прво избери слика.'; return; }
+  const h = Math.min(220, Math.max(15, +$('#ih').value || 80));
+  this.disabled = true;
+  try {
+    const r = await api('/api/generate-image', { method: 'POST', body: { image: data, target_height_mm: h, material: $('#im').value || 'PLA', service_mode: state.mode }, timeout: 60000 });
+    const d = r.data || {};
+    if (d.status === 'processing' && d.job_id) {
+      imgDlg.close(); $('#chips').hidden = true;
+      addMsg('me', imgMode === 'sk' ? '(скица)' : '(слика)'); state.lastText = '';
+      setBusy(true); startJob(d.job_id, d.stages);
+    } else err.textContent = d.message || `Серверот врати грешка (${r.status}).`;
+  } catch (e) { err.textContent = 'Нема врска со серверот. Пробај повторно.'; }
+  this.disabled = false;
+});
+
+/* ---------- 3D преглед ---------- */
+const viewer = (() => {
+  const stageEl = $('.stage'), canvas = $('#cv'), vfail = $('#vfail');
+  const tSup = $('#tSup'), tWire = $('#tWire'), tRot = $('#tRot');
+  let THREE, STLLoader, BGU, scene, camera, renderer, controls, group, mesh, lines, clip, loading = null, anim = null;
+  let showSup = true, wire = false, rotate = !REDUCED, ok = false, pending = null;
+
+  function fail(msg) { vfail.textContent = msg; vfail.classList.add('show'); }
+  async function init() {
+    if (loading) return loading;
+    loading = (async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/api/generate`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            history: chatHistory,
-            service_mode: userState.serviceMode,
-            printer_bed: userState.printerBed,
-            slicer_software: userState.slicerSoftware
-          })
-        });
-
-        const data = await res.json();
-        appendMessage("assistant", data.message || "Готово!");
-        chatHistory.push({ role: "assistant", content: data.message || "" });
-
-        if (data.status === "ready") {
-          currentModelData = data;
-          updateRightPanels(data);
-          loadSTLModel(`${BACKEND_URL}${data.stl_url}`);
-        }
-      } catch (err) {
-        appendMessage("assistant", "Грешка при поврзување со серверот. Пробај повторно.");
-      } finally {
-        overlay.classList.add("hidden");
-        sendBtn.disabled = false;
-      }
-    });
-
-    function updateRightPanels(data) {
-      document.getElementById("recMaterialBadge").textContent = data.recommended_material || "PLA";
-      document.getElementById("materialReasonText").textContent = data.material_reason || "";
-      document.getElementById("materialSelect").value = data.recommended_material || "PLA";
-
-      const stats = data.stats || {};
-      document.getElementById("statPhysics").textContent = stats.is_watertight ? "Watertight OK" : "Repaired OK";
-      document.getElementById("statDimensions").textContent = (stats.dimensions_mm || []).join(" × ");
-      document.getElementById("statGrams").textContent = `${stats.grams || 0} g`;
-      document.getElementById("statTime").textContent = stats.print_time || "—";
-
-      recalculatePrice();
-      document.getElementById("orderBtn").disabled = false;
-
-      const s = data.slicer_settings || {};
-      document.getElementById("setLayerHeight").textContent = s.layer_height || "0.20 mm";
-      document.getElementById("setInfill").textContent = s.infill || "20% (Gyroid)";
-      document.getElementById("setWalls").textContent = s.walls || "3 (1.2 mm)";
-      document.getElementById("setSupports").textContent = s.supports || "Auto";
-      document.getElementById("setNozzle").textContent = s.nozzle_temp || "210°C";
-      document.getElementById("setBed").textContent = s.bed_temp || "60°C";
-      document.getElementById("setSpeedAdhesion").textContent = `${s.print_speed || "50 mm/s"} / ${s.adhesion || "Brim"}`;
-
-      checkBedFit();
-
-      const dlBtn = document.getElementById("downloadStlBtn");
-      dlBtn.href = `${BACKEND_URL}${data.stl_url}`;
-      dlBtn.setAttribute("download", `ModelD_${data.model_id}.stl`);
-      dlBtn.classList.remove("disabled");
-    }
-
-    function recalculatePrice() {
-      if (!currentModelData || !currentModelData.stats) return;
-      const mat = document.getElementById("materialSelect").value;
-      const grams = Math.max(currentModelData.stats.grams || 0, 1.5);
-      const matCost = Math.max(Math.round(grams * (MATERIAL_RATES[mat] || 1.5)), 10);
-      const total = Math.max(Math.round(matCost * 3), 150);
-      document.getElementById("statMatCost").textContent = `${matCost} ден.`;
-      document.getElementById("statTotalPrice").textContent = `${total} ден.`;
-      document.getElementById("orderModalPrice").textContent = `${total} ден.`;
-    }
-
-    function openOrderModal() { document.getElementById("orderModal").classList.remove("hidden"); }
-    function closeOrderModal() { document.getElementById("orderModal").classList.add("hidden"); }
-
-    async function submitOrder() {
-      if (!currentModelData) return;
-      const mat = document.getElementById("materialSelect").value;
-      const totalText = document.getElementById("statTotalPrice").textContent.replace(" ден.", "");
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/order`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model_id: currentModelData.model_id,
-            material: mat,
-            customer_name: document.getElementById("orderName").value,
-            customer_contact: document.getElementById("orderContact").value,
-            total_price_mkd: parseFloat(totalText) || 0
-          })
-        });
-        const data = await res.json();
-        closeOrderModal();
-        appendMessage("assistant", `✅ ${data.message}`);
+        THREE = await import('three');
+        const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+        ({ STLLoader } = await import('three/addons/loaders/STLLoader.js'));
+        BGU = await import('three/addons/utils/BufferGeometryUtils.js');
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+        renderer.localClippingEnabled = true;
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(38, 1, 1, 5000);
+        camera.position.set(250, 210, 320);
+        controls = new OrbitControls(camera, canvas);
+        controls.enableDamping = true; controls.autoRotate = rotate; controls.autoRotateSpeed = 1.2;
+        controls.maxPolarAngle = Math.PI / 2 - 0.02; controls.minDistance = 40; controls.maxDistance = 1400;
+        controls.target.set(0, 30, 0);
+        scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x1b1f24, 1.0));
+        const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(200, 400, 250); scene.add(key);
+        const rim = new THREE.DirectionalLight(0xff7a3c, 0.6); rim.position.set(-250, 120, -200); scene.add(rim);
+        const bedGeo = new THREE.PlaneGeometry(300, 300); bedGeo.rotateX(-Math.PI / 2);
+        scene.add(new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({ color: 0x1d2227, roughness: 0.95 })));
+        const grid = new THREE.GridHelper(300, 30, 0x4a525b, 0x2a3036); grid.position.y = 0.1; scene.add(grid);
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(bedGeo), new THREE.LineBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: 0.8 }));
+        edge.position.y = 0.2; scene.add(edge);
+        group = new THREE.Group(); group.rotation.x = -Math.PI / 2; scene.add(group);   // STL: Z нагоре -> Y нагоре
+        clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1000);
+        canvas.addEventListener('pointerdown', () => { controls.autoRotate = false; });
+        new ResizeObserver(resize).observe(stageEl); resize();
+        ok = true; loop();
       } catch (e) {
-        alert("Грешка при испраќање на нарачката.");
+        console.warn('3D прегледот не се вчита', e);
+        fail('3D прегледот не може да се вчита (потребен е интернет и WebGL). Останатите податоци се достапни десно.');
+        throw e;
       }
+    })();
+    return loading;
+  }
+  function resize() {
+    if (!renderer) return;
+    const w = stageEl.clientWidth, h = stageEl.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  function loop() {
+    requestAnimationFrame(loop);
+    if (document.hidden || !renderer) return;
+    if (anim) {
+      const t = Math.min(1, (performance.now() - anim.t0) / anim.ms), e = 1 - Math.pow(1 - t, 3);
+      clip.constant = anim.h * e + 0.01; if (t >= 1) { clip.constant = 1e4; anim = null; }
     }
-
-    // Three.js Viewer
-    let scene, camera, renderer, controls, currentMesh, isWireframe = false;
-
-    function init3D() {
-      const container = document.getElementById("canvasContainer");
-      scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x090f1d);
-
-      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
-      camera.position.set(120, 100, 120);
-
-      renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      container.appendChild(renderer.domElement);
-
-      controls = new THREE.OrbitControls(camera, renderer.domElement);
-      controls.enableDamping = true;
-
-      scene.add(new THREE.GridHelper(220, 22, 0x1e293b, 0x0f172a));
-      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-
-      const dir1 = new THREE.DirectionalLight(0x38bdf8, 0.9);
-      dir1.position.set(100, 200, 100);
-      scene.add(dir1);
-
-      const dir2 = new THREE.DirectionalLight(0xffffff, 0.5);
-      dir2.position.set(-100, 100, -100);
-      scene.add(dir2);
-
-      window.addEventListener("resize", () => {
-        camera.aspect = container.clientWidth / container.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(container.clientWidth, container.clientHeight);
-      });
-
-      animate();
+    controls.update(); renderer.render(scene, camera);
+  }
+  function dispose() {
+    for (const o of [mesh, lines]) if (o) { group.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    mesh = lines = null;
+  }
+  async function show(url, segs) {
+    pending = url;
+    try { await init(); } catch (_) { return; }
+    vfail.classList.remove('show');
+    try {
+      const resp = await fetch(url); if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const buf = await resp.arrayBuffer(); if (pending !== url) return;
+      let geo = new STLLoader().parse(buf);
+      try { geo = BGU.toCreasedNormals(geo, Math.PI / 5); } catch (_) { geo.computeVertexNormals(); }
+      geo.computeBoundingBox();
+      dispose();
+      mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9e5da, roughness: 0.52, metalness: 0.04, wireframe: wire, clippingPlanes: [clip] }));
+      group.add(mesh);
+      if (segs && segs.length) {
+        const arr = new Float32Array(segs.length * 6); segs.forEach((s, i) => arr.set(s, i * 6));
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+        lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff6a2b, clippingPlanes: [clip] }));
+        lines.visible = showSup; group.add(lines);
+      }
+      tSup.disabled = !(segs && segs.length); tWire.disabled = false;
+      const size = new THREE.Vector3(); geo.boundingBox.getSize(size);
+      const m = Math.max(size.x, size.y, size.z), dist = Math.max(m * 2.4, 140);
+      controls.target.set(0, size.z / 2, 0);
+      camera.position.set(dist * 0.75, size.z / 2 + dist * 0.45, dist * 0.95);
+      controls.autoRotate = rotate; controls.update();
+      if (REDUCED) clip.constant = 1e4; else { clip.constant = 0.01; anim = { t0: performance.now(), ms: 1600, h: size.z + 1 }; }
+    } catch (e) {
+      console.warn(e); fail('Моделот не може да се прикаже, но податоците десно важат.');
     }
+  }
+  function clear() { pending = null; if (!ok) return; dispose(); anim = null; tSup.disabled = true; tWire.disabled = true; vfail.classList.remove('show'); }
+  tSup.addEventListener('click', () => { showSup = !showSup; tSup.setAttribute('aria-pressed', String(showSup)); if (lines) lines.visible = showSup; });
+  tWire.addEventListener('click', () => { wire = !wire; tWire.setAttribute('aria-pressed', String(wire)); if (mesh) mesh.material.wireframe = wire; });
+  tRot.addEventListener('click', () => { rotate = !rotate; tRot.setAttribute('aria-pressed', String(rotate)); if (controls) controls.autoRotate = rotate; });
+  tRot.setAttribute('aria-pressed', String(rotate));
+  return { init, show, clear };
+})();
 
-    function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    }
+/* ---------- ракување со влез ---------- */
+function autosize() { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 120) + 'px'; }
+inp.addEventListener('input', autosize);
+inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+sendBtn.addEventListener('click', () => send());
+$('#newBtn').addEventListener('click', () => { if (state.job) state.job.cancelled = true; state.job = null; setBusy(false); resetChat(); });
 
-    function loadSTLModel(url) {
-      document.getElementById("viewerStatus").textContent = "Вчитувам 3D модел...";
-      const loader = new THREE.STLLoader();
-      loader.load(url, (geometry) => {
-        if (currentMesh) scene.remove(currentMesh);
-
-        geometry.rotateX(-Math.PI / 2);
-        geometry.computeBoundingBox();
-        const box = geometry.boundingBox;
-        const centerX = (box.max.x + box.min.x) / 2;
-        const centerZ = (box.max.z + box.min.z) / 2;
-        geometry.translate(-centerX, -box.min.y, -centerZ);
-
-        const material = new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          roughness: 0.35,
-          metalness: 0.15,
-          wireframe: isWireframe
-        });
-
-        currentMesh = new THREE.Mesh(geometry, material);
-        scene.add(currentMesh);
-
-        document.getElementById("viewerStatus").textContent = "3D Моделот е подготвен (Ротирај со глувче)";
-      });
-    }
-
-    function toggleWireframe() {
-      isWireframe = !isWireframe;
-      if (currentMesh) currentMesh.material.wireframe = isWireframe;
-    }
-
-    init3D();
-  </script>
+/* ---------- старт ---------- */
+document.querySelectorAll('[data-site]').forEach(n => { n.textContent = SITE[n.dataset.site] || ''; });
+$('#yr').textContent = new Date().getFullYear();
+$('#mailLink').href = 'mailto:' + (SITE.email || '');
+if (!store.get('md_notice')) $('#notice').classList.add('show');
+$('#noticeOk').addEventListener('click', () => { store.set('md_notice', '1'); $('#notice').classList.remove('show'); });
+buildMaterialSelect(); setMode(state.mode); resetChat(); checkHealth();
+viewer.init().catch(() => {});
+</script>
 </body>
 </html>
