@@ -3,9 +3,9 @@
 // во Политиката за приватност и во Условите.
 window.SITE = {
   name: 'Model D',
-  company: '[Име на фирмата / сопственик]',
+  company: 'Model D',
   address: '[Адреса, град, Македонија]',
-  email: '[email за контакт]',
+  email: 'modeld.printing@gmail.com',
   phone: '[телефон]',
   taxId: '[ЕДБ / матичен број, ако постои]',
   // Адреса на backend-от на Railway. За локално тестирање додади ?api=http://localhost:8000 на линкот.

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Model D — 3D печатење од опис, слика или скица</title>
 <meta name="description" content="Опиши предмет или качи слика. Model D го прави 3D моделот, го проверува за печатење и ти кажува цена и време.">
-<meta name="theme-color" content="#14171b">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314171b'/%3E%3Cpath d='M8 11h16M8 16h16M8 21h16' stroke='%23ff6a2b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#04050d">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
 :root{
   color-scheme:light;
   --bg:#e9edf0; --panel:#ffffff; --panel2:#f3f5f7; --ink:#14181d; --ink2:#566069; --line:#d6dce1;
-  --accent:#d93f0a; --accent-hover:#bf3606; --accent-ink:#ffffff; --accent-soft:#fdece5;
+  --accent:#2457e6; --accent-hover:#1b45c2; --accent-ink:#ffffff; --accent-soft:#e8eeff;
   --ok:#17794a; --ok-soft:#e3f4ea; --warn:#8a5200; --warn-soft:#fff2d9; --bad:#b42723; --bad-soft:#fde8e7;
   --focus:#1a5fd1; --user:#14171b; --user-ink:#ffffff;
   --stage:#14171b; --stage2:#1d2227; --stage-ink:#e8ecef; --stage-dim:#98a2ab; --support:#ff6a2b;
@@ -25,7 +25,7 @@
 }
 @media (prefers-color-scheme:dark){
   :root{ color-scheme:dark; --bg:#0c0f12; --panel:#161a1f; --panel2:#1d2228; --ink:#eceff2; --ink2:#9aa5af; --line:#2a3038;
-    --accent:#ff6a2b; --accent-hover:#ff8450; --accent-ink:#1a0a03; --accent-soft:#2c1a12;
+    --accent:#6b94ff; --accent-hover:#8aabff; --accent-ink:#06122e; --accent-soft:#16224a;
     --ok:#45c283; --ok-soft:#14281e; --warn:#f0b44a; --warn-soft:#2b2412; --bad:#ff7a73; --bad-soft:#2d1716;
     --focus:#6ea3ff; --user:#2a3038; --user-ink:#eceff2; }
 }
@@ -104,6 +104,7 @@ a{color:inherit}
 .legend{position:absolute;left:14px;bottom:12px;display:flex;gap:14px;font-size:12px;color:var(--stage-dim);z-index:2}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;z-index:1;pointer-events:none}
+.bigmark{width:72px;height:72px;margin:0 auto 14px;display:block;opacity:.9}
 .empty strong{font:500 19px/1.3 var(--display);display:block;margin-bottom:8px}
 .empty span{color:var(--stage-dim);font-size:14px}
 .vfail{position:absolute;inset:auto 14px 40px 14px;z-index:2;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;font-size:13px;display:none}
@@ -121,7 +122,7 @@ a{color:inherit}
 .steps li.done .dot{background:#45c283;border-color:#45c283}
 .steps li.done .dot::after{content:'';width:6px;height:3px;border-left:2px solid #0c1a12;border-bottom:2px solid #0c1a12;transform:rotate(-45deg) translate(1px,-1px)}
 .steps li.now{color:var(--stage-ink);font-weight:600}
-.steps li.now .dot{border-color:var(--support);border-top-color:transparent;animation:spin 1s linear infinite}
+.steps li.now .dot{border-color:#3fe9ff;border-top-color:transparent;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .progress .meta{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;color:var(--stage-dim)}
 .progress .cancel{margin-top:12px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.2);color:var(--stage-ink);border-radius:10px;padding:8px;cursor:pointer}
@@ -170,6 +171,8 @@ dl.read dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabula
 footer.foot{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:12px 16px;font-size:13px;color:var(--ink2);border-top:1px solid var(--line);background:var(--panel)}
 footer.foot a{color:var(--ink2)}
 footer.foot .grow{flex:1}
+.fbrand{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
+.fm{width:22px;height:22px;border-radius:6px}
 
 #notice{display:none;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 16px;background:var(--ink);color:var(--panel);font-size:13px}
 #notice.show{display:flex}
@@ -220,10 +223,11 @@ dialog .x{position:absolute;top:10px;right:10px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="mark" viewBox="250 220 750 750"><defs><linearGradient id="mg1" gradientUnits="userSpaceOnUse" x1="480" y1="0" x2="795" y2="0"><stop offset="0" stop-color="#3fe9ff"/><stop offset=".55" stop-color="#0a3cff"/><stop offset="1" stop-color="#a45cff"/></linearGradient><linearGradient id="mg2" gradientUnits="userSpaceOnUse" x1="320" y1="0" x2="945" y2="0"><stop offset="0" stop-color="#3fe9ff"/><stop offset=".5" stop-color="#0a3cff"/><stop offset="1" stop-color="#a45cff"/></linearGradient></defs><rect x="250" y="220" width="750" height="750" rx="150" fill="#04050d"/><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M440 735 L338 778 L628 868 L920 778 L815 735" stroke="url(#mg2)" stroke-width="42"/><path d="M535 640 L418 686 L628 750 L840 686 L728 640" stroke="url(#mg2)" stroke-width="40"/><path d="M527 340 L757 458 L527 572" stroke="url(#mg1)" stroke-width="64"/></g></symbol></defs></svg>
 <div class="app">
   <header class="top">
     <a class="brand" href="./" aria-label="Model D, почетна">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#14171b"/><path d="M8 11h16M8 16h16M8 21h16" stroke="#ff6a2b" stroke-width="3" stroke-linecap="round"/></svg>
+      <svg viewBox="250 220 750 750" aria-hidden="true"><use href="#mark"/></svg>
       <span><b>Model D</b><small>3D печатење од опис, слика или скица</small></span>
     </a>
     <span class="grow"></span>
@@ -245,7 +249,7 @@ dialog .x{position:absolute;top:10px;right:10px}
           <button type="button" class="icon-btn" id="imgBtn" title="Слика или скица" aria-label="Слика или скица">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>
           </button>
-          <textarea id="inp" rows="1" maxlength="1200" placeholder="Пр. чаша за кафе 250 ml, висока 10 cm" aria-label="Опиши го предметот"></textarea>
+          <textarea id="inp" rows="1" maxlength="1200" placeholder="Пр. чаша за кафе, 10 cm" aria-label="Опиши го предметот"></textarea>
           <button type="button" class="btn" id="sendBtn">Прати</button>
         </div>
         <p class="fine">Текстот се обработува од AI провајдери за да се направи моделот. <a href="privacy.html" target="_blank" rel="noopener">Приватност</a></p>
@@ -261,7 +265,7 @@ dialog .x{position:absolute;top:10px;right:10px}
       </div>
       <div class="bedlabel">Плоча 300 × 300 mm</div>
       <div class="legend"><span><i style="background:#e9e5da"></i>Модел</span><span><i style="background:var(--support)"></i>Потпори</span></div>
-      <div class="empty" id="empty"><div><strong>Тука се појавува твојот модел</strong><span>Опиши предмет лево или качи слика.</span></div></div>
+      <div class="empty" id="empty"><div><svg class="bigmark" viewBox="250 220 750 750" aria-hidden="true"><use href="#mark"/></svg><strong>Тука се појавува твојот модел</strong><span>Опиши предмет лево или качи слика.</span></div></div>
       <div class="vfail" id="vfail" role="alert"></div>
       <div class="progress" id="prog" role="status" aria-live="polite">
         <div class="card">
@@ -286,7 +290,7 @@ dialog .x{position:absolute;top:10px;right:10px}
   </div>
 
   <footer class="foot">
-    <span>© <span id="yr"></span> <span data-site="company"></span></span>
+    <span class="fbrand"><svg class="fm" viewBox="250 220 750 750" aria-hidden="true"><use href="#mark"/></svg>Model D</span><span>© <span id="yr"></span> <span data-site="company"></span></span>
     <a href="privacy.html">Политика за приватност</a>
     <a href="terms.html">Услови за користење</a>
     <a id="mailLink" href="#"><span data-site="email"></span></a>
@@ -445,7 +449,7 @@ async function send(textArg) {
 async function runChat() {
   setBusy(true); setTyping(true);
   try {
-    const r = await api('/api/generate', { method: 'POST', body: { history: state.history, service_mode: state.mode }, timeout: 45000 });
+    const r = await api('/api/generate', { method: 'POST', body: { history: state.history, service_mode: state.mode }, timeout: 90000 });
     setTyping(false);
     const d = r.data || {};
     if (d.status === 'needs_info') { addMsg('ai', d.message); state.history.push({ role: 'assistant', content: d.message }); setBusy(false); }
@@ -728,11 +732,11 @@ const viewer = (() => {
         controls.target.set(0, 30, 0);
         scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x1b1f24, 1.0));
         const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(200, 400, 250); scene.add(key);
-        const rim = new THREE.DirectionalLight(0xff7a3c, 0.6); rim.position.set(-250, 120, -200); scene.add(rim);
+        const rim = new THREE.DirectionalLight(0x6a8cff, 0.7); rim.position.set(-250, 120, -200); scene.add(rim);
         const bedGeo = new THREE.PlaneGeometry(300, 300); bedGeo.rotateX(-Math.PI / 2);
         scene.add(new THREE.Mesh(bedGeo, new THREE.MeshStandardMaterial({ color: 0x1d2227, roughness: 0.95 })));
         const grid = new THREE.GridHelper(300, 30, 0x4a525b, 0x2a3036); grid.position.y = 0.1; scene.add(grid);
-        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(bedGeo), new THREE.LineBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: 0.8 }));
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(bedGeo), new THREE.LineBasicMaterial({ color: 0x4d7bff, transparent: true, opacity: 0.85 }));
         edge.position.y = 0.2; scene.add(edge);
         group = new THREE.Group(); group.rotation.x = -Math.PI / 2; scene.add(group);   // STL: Z нагоре -> Y нагоре
         clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1000);
