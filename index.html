@@ -484,6 +484,8 @@ async function poll(job, stages) {
   try {
     const r = await api('/api/job/' + encodeURIComponent(job.id), { timeout: 15000 });
     if (job.cancelled) return;
+    if (r.status === 404) { failJob('Серверот се рестартираше и ја загуби задачата. Пробај повторно.'); return; }
+    if (r.status >= 500 || r.status === 0) throw new Error('http ' + r.status);
     job.fails = 0;
     const d = r.data || {};
     if (d.status === 'ready') { finishJob(d); return; }
@@ -493,9 +495,10 @@ async function poll(job, stages) {
       $('#progDetail').textContent = d.detail || '';
     } else { failJob(d.message || 'Неочекуван одговор од серверот.'); return; }
   } catch (e) {
-    if (++job.fails >= 6) { failJob('Ја изгубивме врската со серверот. Пробај повторно.'); return; }
+    if (++job.fails >= 60) { failJob('Ја изгубивме врската со серверот. Пробај повторно.'); return; }
+    $('#progDetail').textContent = 'Серверот е зафатен со тежок модел, чекам одговор…';
   }
-  setTimeout(() => poll(job, stages), 2000);
+  setTimeout(() => poll(job, stages), job.fails > 5 ? 4000 : 2000);
 }
 function failJob(message) {
   const lastH = state.history[state.history.length - 1];
