@@ -590,7 +590,7 @@ function showResult(res) {
   state.result = res; state.material = res.recommended_material in state.cfg.materials ? res.recommended_material : 'PLA';
   $('#empty').style.display = 'none';
   renderSide();
-  viewer.show(API + res.stl_url, res.supports || [], { dz: res.support_dz, discs: res.support_discs || [] });
+  viewer.show(API + res.stl_url, res.supports || [], { dz: res.support_dz, discs: res.support_discs || [], cols: res.support_cols || [], cell: res.support_cell });
   setUrlModel(res.model_id);
   if (matchMedia('(max-width:960px)').matches) $('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -709,7 +709,7 @@ function renderSide() {
   nodes.push(fbBox);
   side.replaceChildren(...nodes);
 }
-function hasSup(r) { return !!((r.supports && r.supports.length) || (r.support_discs && r.support_discs.length)); }
+function hasSup(r) { return !!((r.supports && r.supports.length) || (r.support_discs && r.support_discs.length) || (r.support_cols && r.support_cols.length)); }
 function thumb(down) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
@@ -905,11 +905,11 @@ const viewer = (() => {
       dispose();
       mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9e5da, roughness: 0.52, metalness: 0.04, wireframe: wire, clippingPlanes: [clip] }));
       group.add(mesh);
-      const discs = opts.discs || [];
-      if ((segs && segs.length) || discs.length) {
+      const discs = opts.discs || [], cols = opts.cols || [];
+      if ((segs && segs.length) || discs.length || cols.length) {
         // потпорите како пластика: прави линии = тенки греди (0.45 mm), гранки на органски потпори = дискови
         const dz = Math.max(0.2, +opts.dz || 0.2), w = 0.45;
-        const mat = new THREE.MeshStandardMaterial({ color: 0xff6a2b, roughness: 0.65, metalness: 0, clippingPlanes: [clip] });
+        const mat = new THREE.MeshStandardMaterial({ color: 0xff6a2b, roughness: 0.7, metalness: 0, transparent: true, opacity: 0.82, depthWrite: true, clippingPlanes: [clip] });
         const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sc = new THREE.Vector3(), zAx = new THREE.Vector3(0, 0, 1);
         lines = new THREE.Group();
         if (segs && segs.length) {
@@ -919,6 +919,17 @@ const viewer = (() => {
             pv.set((s[0] + s[3]) / 2, (s[1] + s[4]) / 2, (top + bot) / 2);
             q.setFromAxisAngle(zAx, Math.atan2(dy, dx));
             sc.set(Math.hypot(dx, dy) + w, w, Math.max(0.1, top - bot));
+            im.setMatrixAt(i, m4.compose(pv, q, sc));
+          });
+          im.instanceMatrix.needsUpdate = true; lines.add(im);
+        }
+        if (cols.length) {
+          // столбови од потпорна пластика (ќелија × ќелија mm), од дното до врвот на секој столб
+          const cw = Math.max(0.4, (+opts.cell || 1) * 0.92);
+          const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, cols.length);
+          q.identity();
+          cols.forEach((c, i) => {
+            pv.set(c[0], c[1], (c[2] + c[3]) / 2); sc.set(cw, cw, Math.max(0.2, c[3] - c[2]));
             im.setMatrixAt(i, m4.compose(pv, q, sc));
           });
           im.instanceMatrix.needsUpdate = true; lines.add(im);
