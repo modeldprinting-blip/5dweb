@@ -202,6 +202,26 @@ dialog .x{position:absolute;top:10px;right:10px}
 .row2 .field{flex:1;min-width:120px}
 .tools2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 
+/* сметка, историја, совети */
+.acct{display:flex;align-items:center;gap:6px}
+.acct .who{font-size:13px;color:var(--ink2);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.tips{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.tips li{font-size:13px;color:var(--ink2);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:min(56vh,520px);overflow:auto}
+.hist button{width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;cursor:pointer;display:grid;gap:2px}
+.hist button:hover:not(:disabled){border-color:var(--ink2)}
+.hist button:disabled{opacity:.55;cursor:default}
+.hist b{font-size:14px;overflow-wrap:anywhere}
+.hist small{color:var(--ink2);font-size:12.5px}
+.hist .ord{border:1px dashed var(--line);border-radius:12px;padding:9px 12px;font-size:13px}
+.or{display:flex;align-items:center;gap:10px;color:var(--ink2);font-size:12.5px}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+.okmsg{color:var(--ok);font-size:13.5px}
+.okmsg:empty,.formerr:empty{min-height:0}
+#gBtn{min-height:44px;display:flex;justify-content:center}
+.shared{font-size:12.5px;color:var(--ink2);text-align:center}
+
 @media (max-width:1180px){
   .work{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(280px,340px)}
 }
@@ -214,6 +234,7 @@ dialog .x{position:absolute;top:10px;right:10px}
   .top{flex-wrap:wrap;gap:10px}
   .top .grow{display:none}
   .seg{order:3;width:100%}
+  .acct{margin-left:auto}
   .seg button{flex:1}
 }
 @media (prefers-reduced-motion:reduce){
@@ -234,6 +255,12 @@ dialog .x{position:absolute;top:10px;right:10px}
     <div class="seg" role="radiogroup" aria-label="Тип на услуга" id="modeSeg">
       <button type="button" role="radio" data-mode="full" aria-checked="true" title="Ние го печатиме и го испорачуваме предметот">Целосна услуга</button>
       <button type="button" role="radio" data-mode="software" aria-checked="false" title="Добиваш проверени STL и G-code фајлови за свој печатач">Само софтвер</button>
+    </div>
+    <div class="acct" id="acct">
+      <button type="button" class="btn ghost sm" id="loginBtn">Најава</button>
+      <span class="who" id="who" hidden></span>
+      <button type="button" class="btn ghost sm" id="histBtn" hidden>Мои модели</button>
+      <button type="button" class="link-btn" id="logoutBtn" hidden>Одјава</button>
     </div>
   </header>
 
@@ -285,7 +312,7 @@ dialog .x{position:absolute;top:10px;right:10px}
   </main>
 
   <div id="notice" role="region" aria-label="Известување">
-    <span>Страницата нема реклами и не ве следи. Во прелистувачот се памти само изборот на услуга. <a href="privacy.html">Повеќе</a></span>
+    <span>Страницата нема реклами и не ве следи. Во прелистувачот се памтат само изборот на услуга и најавата, ако се најавиш. <a href="privacy.html">Повеќе</a></span>
     <button type="button" id="noticeOk">Во ред</button>
   </div>
 
@@ -318,6 +345,35 @@ dialog .x{position:absolute;top:10px;right:10px}
     <div>Број: <b id="oId"></b></div>
     <div id="oMsg"></div>
     <button type="button" class="btn" id="oClose">Затвори</button>
+  </div>
+</dialog>
+
+<dialog id="authDlg" aria-labelledby="authTitle">
+  <form id="authForm" novalidate>
+    <h2 id="authTitle">Најава</h2>
+    <div class="tabs" role="tablist" id="aTabs">
+      <button type="button" role="tab" id="aTabIn" aria-selected="true">Најава</button>
+      <button type="button" role="tab" id="aTabUp" aria-selected="false">Нова сметка</button>
+    </div>
+    <p class="fine" id="aWhy" style="margin:0" hidden></p>
+    <div id="gBox" hidden><div id="gBtn"></div><div class="or">или со email</div></div>
+    <label class="field" id="aNameF" hidden><span>Име</span><input id="aName" autocomplete="name" maxlength="80"></label>
+    <label class="field" id="aEmailF"><span>Email</span><input id="aEmail" type="email" autocomplete="email" maxlength="200"></label>
+    <label class="field" id="aPassF"><span id="aPassL">Лозинка</span><input id="aPass" type="password" autocomplete="current-password" maxlength="128"><small id="aPassHint" hidden>Најмалку 8 знаци, со букви и бројки.</small></label>
+    <label class="check" id="aConsF" hidden><input type="checkbox" id="aCons"><span>Ја прочитав <a href="privacy.html" target="_blank" rel="noopener">Политиката за приватност</a> и ги прифаќам <a href="terms.html" target="_blank" rel="noopener">Условите</a>.</span></label>
+    <div class="formerr" id="aErr" role="alert"></div>
+    <div class="okmsg" id="aOk" role="status"></div>
+    <div class="row2"><button type="button" class="btn ghost" id="aCancel">Затвори</button><button type="submit" class="btn" id="aGo">Најави се</button></div>
+    <button type="button" class="link-btn" id="aForgot">Заборавена лозинка?</button>
+  </form>
+</dialog>
+
+<dialog id="histDlg" aria-labelledby="histTitle">
+  <div class="dbody">
+    <h2 id="histTitle">Мои модели</h2>
+    <ul class="hist" id="histList"></ul>
+    <div class="formerr" id="hErr" role="alert"></div>
+    <div class="row2"><button type="button" class="btn ghost" id="hClose">Затвори</button></div>
   </div>
 </dialog>
 
@@ -373,7 +429,8 @@ const store = {
 
 /* ---------- состојба ---------- */
 const DEFAULT_CONFIG = { materials: { PLA: { label: 'PLA', note: 'стандардна пластика', price_per_g: 1.5 }, PETG: { label: 'PETG', note: 'поиздржлива', price_per_g: 1.8 }, ABS: { label: 'ABS', note: 'отпорна на топлина', price_per_g: 1.7 }, TPU: { label: 'TPU', note: 'флексибилна', price_per_g: 2.6 } }, markup: 3, currency: 'ден.' };
-const state = { cfg: DEFAULT_CONFIG, mode: store.get('md_mode') === 'software' ? 'software' : 'full', history: [], busy: false, result: null, material: 'PLA', job: null, lastText: '', rated: {} };
+const state = { cfg: DEFAULT_CONFIG, mode: store.get('md_mode') === 'software' ? 'software' : 'full', history: [], busy: false, result: null, material: 'PLA', job: null, lastText: '', rated: {}, token: store.get('md_token') || '', user: null, retried: false };
+store.del = k => { try { localStorage.removeItem(k); } catch (_) {} };
 
 /* ---------- мрежа ---------- */
 class NetError extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
@@ -381,7 +438,10 @@ async function api(path, { method = 'GET', body, timeout = 25000 } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(API + path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal });
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/json';
+    if (state.token) headers.Authorization = 'Bearer ' + state.token;
+    const r = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal });
     let data = null;
     try { data = await r.json(); } catch (_) {}
     return { ok: r.ok, status: r.status, data };
@@ -443,7 +503,7 @@ async function send(textArg) {
   const text = (textArg ?? inp.value).trim();
   if (!text || state.busy) return;
   inp.value = ''; autosize(); $('#chips').hidden = true;
-  addMsg('me', text); state.history.push({ role: 'user', content: text }); state.lastText = text;
+  addMsg('me', text); state.history.push({ role: 'user', content: text }); state.lastText = text; state.retried = false;
   await runChat();
 }
 async function runChat() {
@@ -452,7 +512,11 @@ async function runChat() {
     const r = await api('/api/generate', { method: 'POST', body: { history: state.history, service_mode: state.mode }, timeout: 90000 });
     setTyping(false);
     const d = r.data || {};
-    if (d.status === 'needs_info') { addMsg('ai', d.message); state.history.push({ role: 'assistant', content: d.message }); setBusy(false); }
+    if (d.status === 'needs_info') {
+      addMsg('ai', d.message); setBusy(false);
+      if (d.auth_required) { state.history.pop(); inp.value = state.lastText; autosize(); openAuth('in', d.message); }
+      else state.history.push({ role: 'assistant', content: d.message });
+    }
     else if (d.status === 'processing' && d.job_id) { state.history.push({ role: 'assistant', content: 'Правам модел.' }); startJob(d.job_id, d.stages); }
     else { addMsg('err', d.message || `Серверот врати грешка (${r.status}).`, runChat); setBusy(false); }
   } catch (e) {
@@ -469,9 +533,9 @@ function setProgress(on) { prog.classList.toggle('show', on); $('#empty').style.
 function renderSteps(stages, idx) {
   steps.replaceChildren(...stages.map((s, i) => el('li', { class: i < idx ? 'done' : i === idx ? 'now' : '' }, el('span', { class: 'dot' }), s.label)));
 }
-function startJob(jobId, stages) {
+function startJob(jobId, stages, kind = 'text') {
   const t0 = Date.now();
-  state.job = { id: jobId, cancelled: false, fails: 0 };
+  state.job = { id: jobId, cancelled: false, fails: 0, kind };
   const st = stages && stages.length ? stages : (state.cfg.stages || []);
   renderSteps(st, 0); $('#progDetail').textContent = ''; $('#progTime').textContent = '0 s';
   $('#progTitle').textContent = 'Правам модел';
@@ -489,14 +553,23 @@ async function poll(job, stages) {
     job.fails = 0;
     const d = r.data || {};
     if (d.status === 'ready') { finishJob(d); return; }
+    if (d.status === 'failed' && d.lost && job.kind === 'text' && !state.retried && state.lastText) {
+      // серверот се рестартирал среде работа: почни повторно автоматски, еднаш
+      state.retried = true; job.cancelled = true;
+      const lh = state.history[state.history.length - 1];
+      if (lh && lh.role === 'assistant' && lh.content === 'Правам модел.') state.history.pop();
+      state.job = null; setProgress(false);
+      addMsg('ai', 'Серверот се рестартираше среде работа. Почнувам повторно автоматски…');
+      runChat(); return;
+    }
     if (d.status === 'failed') { failJob(d.message || 'Генерирањето не успеа.'); return; }
     if (d.status === 'processing') {
       renderSteps(d.stages || stages, d.stage_index || 0);
       $('#progDetail').textContent = d.detail || '';
     } else { failJob(d.message || 'Неочекуван одговор од серверот.'); return; }
   } catch (e) {
-    if (++job.fails >= 60) { failJob('Ја изгубивме врската со серверот. Пробај повторно.'); return; }
-    $('#progDetail').textContent = 'Серверот е зафатен со тежок модел, чекам одговор…';
+    if (++job.fails >= 90) { failJob('Ја изгубивме врската со серверот. Пробај повторно.'); return; }
+    $('#progDetail').textContent = job.fails > 4 ? 'Серверот не одговара (можеби се рестартира), чекам…' : 'Серверот е зафатен со тежок модел, чекам одговор…';
   }
   setTimeout(() => poll(job, stages), job.fails > 5 ? 4000 : 2000);
 }
@@ -508,14 +581,44 @@ function failJob(message) {
 }
 $('#cancelBtn').addEventListener('click', () => { const lh = state.history[state.history.length - 1]; if (lh && lh.role === 'assistant' && lh.content === 'Правам модел.') state.history.pop(); if (state.job) state.job.cancelled = true; state.job = null; setProgress(false); setBusy(false); addMsg('ai', 'Откажано. Генерирањето на серверот може да заврши, но резултатот нема да се прикаже.'); });
 function finishJob(res) {
-  state.job = null; state.result = res; state.material = res.recommended_material in state.cfg.materials ? res.recommended_material : 'PLA';
-  setProgress(false); setBusy(false);
+  state.job = null; setProgress(false); setBusy(false);
   addMsg('ai', res.message || 'Моделот е готов.');
   state.history.push({ role: 'assistant', content: 'Моделот е готов.' });
+  showResult(res);
+}
+function showResult(res) {
+  state.result = res; state.material = res.recommended_material in state.cfg.materials ? res.recommended_material : 'PLA';
   $('#empty').style.display = 'none';
   renderSide();
-  viewer.show(API + res.stl_url, res.supports || []);
+  viewer.show(API + res.stl_url, res.supports || [], { dz: res.support_dz, discs: res.support_discs || [] });
+  setUrlModel(res.model_id);
   if (matchMedia('(max-width:960px)').matches) $('.stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+/* линк во адресата: освежување или споделување го враќа истиот модел */
+function modelUrl(id) {
+  const u = new URL(location.href); u.search = '';
+  if (qs.get('api')) u.searchParams.set('api', qs.get('api'));
+  if (id) u.searchParams.set('m', id);
+  return u.toString();
+}
+function setUrlModel(id) { try { history.replaceState(null, '', modelUrl(id)); } catch (_) {} }
+async function shareModel(btn) {
+  const r = state.result; if (!r) return;
+  const url = modelUrl(r.model_id);
+  const title = 'Model D · 3D модел';
+  try {
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title, url }); return; }
+    await navigator.clipboard.writeText(url);
+    btn.textContent = 'Линкот е копиран ✓'; setTimeout(() => { btn.textContent = 'Сподели линк'; }, 2200);
+  } catch (_) { prompt('Копирај го линкот:', url); }
+}
+async function openShared(id) {
+  try {
+    const r = await api('/api/model/' + encodeURIComponent(id), { timeout: 20000 });
+    const d = r.data || {};
+    if (d.status === 'ready') { $('#chips').hidden = true; addMsg('ai', 'Ова е зачуван модел. Можеш да го нарачаш или да опишеш нов предмет.'); showResult(d); }
+    else { addMsg('err', d.message || 'Моделот не е пронајден.'); setUrlModel(null); }
+  } catch (_) { addMsg('err', 'Не можам да го вчитам моделот од линкот. Пробај повторно.'); }
 }
 
 /* ---------- статистики ---------- */
@@ -545,14 +648,17 @@ function renderSide() {
   const dl = el('dl', { class: 'read' },
     el('dt', { text: 'Димензии' }), el('dd', { text: st.dimensions_mm.join(' × ') + ' mm' + (st.dims_ok === true ? ' ✓ точно' : '') }),
     ...((st.requested_dims_mm || []).some(v => v) ? [el('dt', { text: 'Бараше' }), el('dd', { text: st.requested_dims_mm.map(v => v || '–').join(' × ') + ' mm' })] : []),
+    ...(st.print_rotated ? [el('dt', { text: 'Положба за печат' }), el('dd', { text: (st.print_dims_mm || []).join(' × ') + ' mm (свртен)' })] : []),
     el('dt', { text: 'Генератор' }), el('dd', { text: st.generator === 'cad' ? 'Прецизен CAD (точни мерки)' : 'AI облик (Tripo)' }),
     el('dt', { text: 'Тежина' }), el('dd', { text: p.grams + ' g' }),
     el('dt', { text: 'Време за печатење' }), el('dd', { text: fmtTime(st.print_minutes) }),
-    el('dt', { text: 'Потпори' }), el('dd', { text: st.slicer_ok ? (r.supports.length ? 'Да' : 'Не се потребни') : 'Непознато' }),
+    el('dt', { text: 'Потпори' }), el('dd', { text: !st.slicer_ok ? 'Непознато' : !hasSup(r) ? 'Не се потребни' : (st.support_pct ? `Да · ~${Math.max(1, Math.round(p.grams * st.support_pct / 100))} g (${st.support_pct}%)` : 'Да') }),
     el('dt', { text: 'Цена на пластиката' }), el('dd', { text: fmtMoney(p.cost_mkd) }));
   const readBox = el('div', { class: 'sec' }, el('h3', { text: 'Од слајсерот' }), dl);
   if (st.is_estimate) readBox.append(el('p', { class: 'why', text: 'Слајсерот не успеа, па тежината, времето и цената се проценка.' }));
+  else if (hasSup(r) && st.support_pct) readBox.append(el('p', { class: 'why', text: 'Тежината и цената ја вклучуваат и пластиката за потпорите.' }));
   nodes.push(readBox);
+  if (r.tips && r.tips.length) nodes.push(el('div', { class: 'sec' }, el('h3', { text: 'Совети' }), el('ul', { class: 'tips' }, r.tips.map(t => el('li', { text: t })))));
 
   // цена + акции
   const price = el('div', { class: 'price' },
@@ -572,6 +678,9 @@ function renderSide() {
     actions.append(el('button', { type: 'button', class: 'link-btn', text: `Сакаш и печатење од нас? Цена: ${fmtMoney(p.price_mkd)}. Префрли на целосна услуга.`, onclick: () => setMode('full') }));
     nodes.push(el('div', { class: 'sec' }, el('h3', { text: 'Фајлови за печатач' }), actions));
   }
+
+  const shareBtn = el('button', { type: 'button', class: 'btn ghost block', text: 'Сподели линк', onclick: () => shareModel(shareBtn) });
+  nodes.push(el('div', { class: 'sec' }, shareBtn, el('p', { class: 'shared', text: `Линкот важи ${state.cfg.model_ttl_days || 14} дена.` })));
 
   // проверки
   const list = el('ul', { class: 'checks' }, r.checks.map(c => {
@@ -600,6 +709,7 @@ function renderSide() {
   nodes.push(fbBox);
   side.replaceChildren(...nodes);
 }
+function hasSup(r) { return !!((r.supports && r.supports.length) || (r.support_discs && r.support_discs.length)); }
 function thumb(down) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
@@ -629,7 +739,12 @@ function openOrder() {
   const p = r.prices[state.material];
   $('#orderSummary').textContent = `${state.material} · ${r.stats.dimensions_mm.join(' × ')} mm · ${fmtTime(r.stats.print_minutes)} · ${fmtMoney(p.price_mkd)} по парче${r.stats.is_estimate ? ' (проценка)' : ''}`;
   $('#oErr').textContent = ''; orderForm.hidden = false; orderDone.hidden = true;
-  orderDlg.showModal(); $('#oName').focus();
+  const u = state.user;
+  if (u) {
+    if (!$('#oName').value) $('#oName').value = u.name || '';
+    if (!$('#oContact').value) $('#oContact').value = u.contact || u.email || '';
+  }
+  orderDlg.showModal(); ($('#oName').value ? $('#oQty') : $('#oName')).focus();
 }
 $('#oCancel').addEventListener('click', () => orderDlg.close());
 $('#oClose').addEventListener('click', () => orderDlg.close());
@@ -649,7 +764,10 @@ orderForm.addEventListener('submit', async ev => {
       $('#oId').textContent = d.order_id; $('#oMsg').textContent = `Вкупно: ${fmtMoney(d.price_mkd)}. ${d.message || ''}`;
       orderForm.hidden = true; orderDone.hidden = false;
       addMsg('ai', `Нарачката ${d.order_id} е примена.`);
-    } else err.textContent = d.message || 'Нарачката не помина. Пробај повторно.';
+      if (state.user && (state.user.name !== name || state.user.contact !== contact)) {
+        api('/api/me/profile', { method: 'POST', body: { name, contact } }).then(x => { if (x.data && x.data.user) state.user = x.data.user; renderAcct(); }).catch(() => {});
+      }
+    } else { err.textContent = d.message || 'Нарачката не помина. Пробај повторно.'; if (d.auth_required) { orderDlg.close(); openAuth('in', d.message); } }
   } catch (e) { err.textContent = 'Нема врска со серверот. Пробај повторно.'; }
   btn.disabled = false; btn.textContent = 'Испрати нарачка';
 });
@@ -703,7 +821,7 @@ $('#iGo').addEventListener('click', async function () {
     if (d.status === 'processing' && d.job_id) {
       imgDlg.close(); $('#chips').hidden = true;
       addMsg('me', imgMode === 'sk' ? '(скица)' : '(слика)'); state.lastText = '';
-      setBusy(true); startJob(d.job_id, d.stages);
+      setBusy(true); startJob(d.job_id, d.stages, 'image');
     } else err.textContent = d.message || `Серверот врати грешка (${r.status}).`;
   } catch (e) { err.textContent = 'Нема врска со серверот. Пробај повторно.'; }
   this.disabled = false;
@@ -771,10 +889,10 @@ const viewer = (() => {
     controls.update(); renderer.render(scene, camera);
   }
   function dispose() {
-    for (const o of [mesh, lines]) if (o) { group.remove(o); o.geometry.dispose(); o.material.dispose(); }
+    for (const o of [mesh, lines]) if (o) { group.remove(o); o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material.dispose(); }); }
     mesh = lines = null;
   }
-  async function show(url, segs) {
+  async function show(url, segs, opts = {}) {
     pending = url;
     try { await init(); } catch (_) { return; }
     vfail.classList.remove('show');
@@ -787,13 +905,37 @@ const viewer = (() => {
       dispose();
       mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9e5da, roughness: 0.52, metalness: 0.04, wireframe: wire, clippingPlanes: [clip] }));
       group.add(mesh);
-      if (segs && segs.length) {
-        const arr = new Float32Array(segs.length * 6); segs.forEach((s, i) => arr.set(s, i * 6));
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-        lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff6a2b, clippingPlanes: [clip] }));
+      const discs = opts.discs || [];
+      if ((segs && segs.length) || discs.length) {
+        // потпорите како пластика: прави линии = тенки греди (0.45 mm), гранки на органски потпори = дискови
+        const dz = Math.max(0.2, +opts.dz || 0.2), w = 0.45;
+        const mat = new THREE.MeshStandardMaterial({ color: 0xff6a2b, roughness: 0.65, metalness: 0, clippingPlanes: [clip] });
+        const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sc = new THREE.Vector3(), zAx = new THREE.Vector3(0, 0, 1);
+        lines = new THREE.Group();
+        if (segs && segs.length) {
+          const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, segs.length);
+          segs.forEach((s, i) => {
+            const dx = s[3] - s[0], dy = s[4] - s[1], top = s[2], bot = Math.max(0, top - dz);
+            pv.set((s[0] + s[3]) / 2, (s[1] + s[4]) / 2, (top + bot) / 2);
+            q.setFromAxisAngle(zAx, Math.atan2(dy, dx));
+            sc.set(Math.hypot(dx, dy) + w, w, Math.max(0.1, top - bot));
+            im.setMatrixAt(i, m4.compose(pv, q, sc));
+          });
+          im.instanceMatrix.needsUpdate = true; lines.add(im);
+        }
+        if (discs.length) {
+          const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 18), mat, discs.length);
+          q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);   // оската на цилиндарот (Y) -> Z
+          discs.forEach((d, i) => {
+            const top = d[2], bot = Math.max(0, top - dz);
+            pv.set(d[0], d[1], (top + bot) / 2); sc.set(d[3], Math.max(0.1, top - bot), d[3]);
+            im.setMatrixAt(i, m4.compose(pv, q, sc));
+          });
+          im.instanceMatrix.needsUpdate = true; lines.add(im);
+        }
         lines.visible = showSup; group.add(lines);
       }
-      tSup.disabled = !(segs && segs.length); tWire.disabled = false;
+      tSup.disabled = !lines; tWire.disabled = false;
       const size = new THREE.Vector3(); geo.boundingBox.getSize(size);
       const m = Math.max(size.x, size.y, size.z), dist = Math.max(m * 2.4, 140);
       controls.target.set(0, size.z / 2, 0);
@@ -817,7 +959,139 @@ function autosize() { inp.style.height = 'auto'; inp.style.height = Math.min(inp
 inp.addEventListener('input', autosize);
 inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
 sendBtn.addEventListener('click', () => send());
-$('#newBtn').addEventListener('click', () => { if (state.job) state.job.cancelled = true; state.job = null; setBusy(false); resetChat(); });
+$('#newBtn').addEventListener('click', () => { if (state.job) state.job.cancelled = true; state.job = null; setBusy(false); resetChat(); setUrlModel(null); });
+
+/* ---------- сметка ---------- */
+const authDlg = $('#authDlg'), histDlg = $('#histDlg');
+let authMode = 'in', resetToken = '', gReady = false;
+function renderAcct() {
+  const u = state.user;
+  $('#loginBtn').hidden = !!u; $('#who').hidden = !u; $('#histBtn').hidden = !u; $('#logoutBtn').hidden = !u;
+  if (u) { $('#who').textContent = u.name || u.email; $('#who').title = u.email; }
+}
+function setSession(d) {
+  state.token = d.token; state.user = d.user; store.set('md_token', d.token); renderAcct();
+}
+async function loadMe() {
+  if (!state.token) { renderAcct(); return; }
+  try {
+    const r = await api('/api/me', { timeout: 15000 });
+    if (r.data && r.data.status === 'ok') state.user = r.data.user;
+    else if (r.data && r.data.status === 'unauthorized') { state.token = ''; state.user = null; store.del('md_token'); }
+  } catch (_) {}
+  renderAcct();
+}
+function setAuthMode(m) {
+  authMode = m;
+  const up = m === 'up', forgot = m === 'forgot', reset = m === 'reset';
+  $('#authTitle').textContent = up ? 'Нова сметка' : forgot ? 'Заборавена лозинка' : reset ? 'Нова лозинка' : 'Најава';
+  $('#aTabs').hidden = forgot || reset;
+  $('#aTabIn').setAttribute('aria-selected', String(m === 'in')); $('#aTabUp').setAttribute('aria-selected', String(up));
+  $('#aNameF').hidden = !up; $('#aConsF').hidden = !up; $('#aPassHint').hidden = !(up || reset);
+  $('#aEmailF').hidden = reset; $('#aPassF').hidden = forgot;
+  $('#aPassL').textContent = reset ? 'Нова лозинка' : 'Лозинка';
+  $('#aPass').autocomplete = (up || reset) ? 'new-password' : 'current-password';
+  $('#aGo').textContent = up ? 'Направи сметка' : forgot ? 'Прати линк' : reset ? 'Зачувај лозинка' : 'Најави се';
+  $('#aForgot').hidden = m !== 'in';
+  $('#gBox').hidden = !(gReady && (m === 'in' || up));
+  $('#aErr').textContent = ''; $('#aOk').textContent = '';
+}
+function openAuth(m = 'in', why = '') {
+  setAuthMode(m);
+  $('#aWhy').hidden = !why; $('#aWhy').textContent = why || '';
+  if (!authDlg.open) authDlg.showModal();
+  initGoogle();
+  (m === 'reset' ? $('#aPass') : m === 'up' ? $('#aName') : $('#aEmail')).focus();
+}
+$('#aTabIn').addEventListener('click', () => setAuthMode('in'));
+$('#aTabUp').addEventListener('click', () => setAuthMode('up'));
+$('#aForgot').addEventListener('click', () => setAuthMode('forgot'));
+$('#aCancel').addEventListener('click', () => authDlg.close());
+$('#loginBtn').addEventListener('click', () => openAuth('in'));
+$('#logoutBtn').addEventListener('click', async () => {
+  try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch (_) {}
+  state.token = ''; state.user = null; store.del('md_token'); renderAcct();
+  addMsg('ai', 'Се одјави.');
+});
+function afterLogin(d) {
+  setSession(d); authDlg.close();
+  addMsg('ai', `Најавен си како ${d.user.name || d.user.email}. Новите модели се зачувуваат во „Мои модели“.`);
+}
+$('#authForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const err = $('#aErr'), ok = $('#aOk'), btn = $('#aGo'); err.textContent = ''; ok.textContent = '';
+  const email = $('#aEmail').value.trim(), pw = $('#aPass').value;
+  if (authMode !== 'reset' && !/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Внеси валиден email.'; $('#aEmail').focus(); return; }
+  if ((authMode === 'up' || authMode === 'reset') && pw.length < 8) { err.textContent = 'Лозинката мора да има најмалку 8 знаци.'; $('#aPass').focus(); return; }
+  if (authMode === 'in' && !pw) { err.textContent = 'Внеси лозинка.'; $('#aPass').focus(); return; }
+  if (authMode === 'up' && !$('#aCons').checked) { err.textContent = 'Потврди дека ја прифаќаш Политиката за приватност.'; return; }
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Почекај…';
+  try {
+    let r;
+    if (authMode === 'in') r = await api('/api/auth/login', { method: 'POST', body: { email, password: pw } });
+    else if (authMode === 'up') r = await api('/api/auth/register', { method: 'POST', body: { email, password: pw, name: $('#aName').value.trim(), consent: true } });
+    else if (authMode === 'forgot') r = await api('/api/auth/forgot', { method: 'POST', body: { email } });
+    else r = await api('/api/auth/reset', { method: 'POST', body: { token: resetToken, password: pw } });
+    const d = r.data || {};
+    if (d.status === 'ok' && d.token) { $('#aPass').value = ''; afterLogin(d); }
+    else if (d.status === 'ok' || d.status === 'unverified') {
+      ok.textContent = d.message || 'Готово.';
+      if (authMode === 'reset') { resetToken = ''; $('#aPass').value = ''; setTimeout(() => { setAuthMode('in'); $('#aOk').textContent = d.message || ''; }, 50); }
+    } else err.textContent = d.message || `Грешка (${r.status}). Пробај повторно.`;
+  } catch (_) { err.textContent = 'Нема врска со серверот. Пробај повторно.'; }
+  btn.disabled = false; if (btn.textContent === 'Почекај…') btn.textContent = label;
+});
+function initGoogle() {
+  const cid = state.cfg.auth && state.cfg.auth.google_client_id;
+  if (!cid || gReady) return;
+  const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+  s.onload = () => {
+    try {
+      google.accounts.id.initialize({ client_id: cid, callback: async resp => {
+        $('#aErr').textContent = '';
+        try {
+          const r = await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential } });
+          const d = r.data || {};
+          if (d.status === 'ok' && d.token) afterLogin(d); else $('#aErr').textContent = d.message || 'Google најавата не успеа.';
+        } catch (_) { $('#aErr').textContent = 'Нема врска со серверот.'; }
+      } });
+      google.accounts.id.renderButton($('#gBtn'), { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', locale: 'mk' });
+      gReady = true; setAuthMode(authMode);
+    } catch (e) { console.warn('Google', e); }
+  };
+  document.head.append(s);
+}
+$('#histBtn').addEventListener('click', openHistory);
+$('#hClose').addEventListener('click', () => histDlg.close());
+async function openHistory() {
+  const list = $('#histList'), err = $('#hErr'); err.textContent = '';
+  list.replaceChildren(el('li', { class: 'placeholder', text: 'Се вчитува…' }));
+  histDlg.showModal();
+  try {
+    const [h, o] = await Promise.all([api('/api/history'), api('/api/orders/mine')]);
+    if ((h.data || {}).status === 'unauthorized') { histDlg.close(); state.token = ''; state.user = null; store.del('md_token'); renderAcct(); openAuth('in', 'Сесијата истече. Најави се повторно.'); return; }
+    const items = (h.data && h.data.items) || [], orders = (o.data && o.data.items) || [];
+    const dt = t => new Date(t * 1000).toLocaleDateString('mk-MK', { day: 'numeric', month: 'short', year: 'numeric' });
+    const nodes = items.map(it => el('li', null, el('button', { type: 'button', disabled: !it.available, onclick: () => loadHistory(it.model_id) },
+      el('b', { text: it.title || 'Модел ' + it.model_id }),
+      el('small', { text: `${dt(it.created)} · ${it.material || 'PLA'} · ${fmtMoney(it.price_mkd || 0)}${it.available ? '' : ' · истечен'}` }))));
+    if (!items.length) nodes.push(el('li', { class: 'placeholder', text: 'Уште немаш модели. Опиши предмет во чатот.' }));
+    if (orders.length) {
+      nodes.push(el('li', null, el('h3', { class: 'sec', style: 'margin:8px 0 0;font-size:13px;color:var(--ink2)', text: 'Нарачки' })));
+      const stl = { new: 'примена', printing: 'се печати', done: 'готова', shipped: 'испратена', cancelled: 'откажана' };
+      orders.forEach(od => nodes.push(el('li', { class: 'ord' }, el('b', { text: od.order_id }), ` · ${dt(od.created)} · ${od.material} × ${od.quantity} · ${fmtMoney(od.total_price_mkd)} · ${stl[od.status] || od.status}`)));
+    }
+    list.replaceChildren(...nodes);
+  } catch (_) { list.replaceChildren(); err.textContent = 'Нема врска со серверот.'; }
+}
+async function loadHistory(id) {
+  try {
+    const r = await api('/api/history/' + encodeURIComponent(id), { timeout: 20000 });
+    const d = r.data || {};
+    if (d.status === 'ready') { histDlg.close(); $('#chips').hidden = true; addMsg('ai', 'Го отворив моделот од „Мои модели“.'); showResult(d); }
+    else $('#hErr').textContent = d.message || 'Моделот не е достапен.';
+  } catch (_) { $('#hErr').textContent = 'Нема врска со серверот.'; }
+}
 
 /* ---------- старт ---------- */
 document.querySelectorAll('[data-site]').forEach(n => { n.textContent = SITE[n.dataset.site] || ''; });
@@ -827,6 +1101,20 @@ if (!store.get('md_notice')) $('#notice').classList.add('show');
 $('#noticeOk').addEventListener('click', () => { store.set('md_notice', '1'); $('#notice').classList.remove('show'); });
 buildMaterialSelect(); setMode(state.mode); resetChat(); checkHealth();
 viewer.init().catch(() => {});
+loadMe();
+(async () => {
+  const m = qs.get('m'), vt = qs.get('verify'), rt = qs.get('reset');
+  if (vt || rt) setUrlModel(null);
+  if (m && /^[0-9a-f]{8}$/.test(m)) openShared(m);
+  if (vt) {
+    try {
+      const r = await api('/api/auth/verify', { method: 'POST', body: { token: vt } });
+      const d = r.data || {};
+      if (d.status === 'ok' && d.token) { setSession(d); addMsg('ai', 'Email-от е потврден. Најавен си.'); } else addMsg('err', d.message || 'Линкот за потврда не важи.');
+    } catch (_) { addMsg('err', 'Нема врска со серверот.'); }
+  }
+  if (rt) { resetToken = rt; openAuth('reset'); }
+})();
 </script>
 </body>
 </html>

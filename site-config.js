@@ -12,5 +12,5 @@ window.SITE = {
   api: 'https://modeld-production.up.railway.app',
   retention: '[рок според закон, на пр. 5 години]',
   refund: '[внеси ги правилата за враќање и рекламација]',
-  updated: '4 декември 2026'
+  updated: '6 декември 2026'
 };
