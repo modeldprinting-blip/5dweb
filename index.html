@@ -543,7 +543,9 @@ function renderSide() {
   // податоци од слајсер
   const supp = (r.checks.find(c => c.id === 'supports') || {}).detail || '';
   const dl = el('dl', { class: 'read' },
-    el('dt', { text: 'Димензии' }), el('dd', { text: st.dimensions_mm.join(' × ') + ' mm' }),
+    el('dt', { text: 'Димензии' }), el('dd', { text: st.dimensions_mm.join(' × ') + ' mm' + (st.dims_ok === true ? ' ✓ точно' : '') }),
+    ...((st.requested_dims_mm || []).some(v => v) ? [el('dt', { text: 'Бараше' }), el('dd', { text: st.requested_dims_mm.map(v => v || '–').join(' × ') + ' mm' })] : []),
+    el('dt', { text: 'Генератор' }), el('dd', { text: st.generator === 'cad' ? 'Прецизен CAD (точни мерки)' : 'AI облик (Tripo)' }),
     el('dt', { text: 'Тежина' }), el('dd', { text: p.grams + ' g' }),
     el('dt', { text: 'Време за печатење' }), el('dd', { text: fmtTime(st.print_minutes) }),
     el('dt', { text: 'Потпори' }), el('dd', { text: st.slicer_ok ? (r.supports.length ? 'Да' : 'Не се потребни') : 'Непознато' }),
