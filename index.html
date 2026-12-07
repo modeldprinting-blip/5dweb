@@ -6,7 +6,10 @@
 <title>Model D — 3D печатење од опис, слика или скица</title>
 <meta name="description" content="Опиши предмет или качи слика. Model D го прави 3D моделот, го проверува за печатење и ти кажува цена и време.">
 <meta name="theme-color" content="#04050d">
-<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<meta property="og:title" content="Model D — 3D печатење од опис, слика или скица">
+<meta property="og:image" content="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
@@ -105,6 +108,7 @@ a{color:inherit}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;z-index:1;pointer-events:none}
 .bigmark{width:72px;height:72px;margin:0 auto 14px;display:block;opacity:.9}
+.biglogo{width:150px;height:auto;margin:0 auto 16px;display:block;filter:drop-shadow(0 6px 24px rgba(63,233,255,.18))}
 .empty strong{font:500 19px/1.3 var(--display);display:block;margin-bottom:8px}
 .empty span{color:var(--stage-dim);font-size:14px}
 .vfail{position:absolute;inset:auto 14px 40px 14px;z-index:2;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:10px 12px;font-size:13px;display:none}
@@ -293,7 +297,7 @@ dialog .x{position:absolute;top:10px;right:10px}
       </div>
       <div class="bedlabel">Плоча 300 × 300 mm</div>
       <div class="legend"><span><i style="background:#e9e5da"></i>Модел</span><span><i style="background:var(--support)"></i>Потпори</span></div>
-      <div class="empty" id="empty"><div><svg class="bigmark" viewBox="250 220 750 750" aria-hidden="true"><use href="#mark"/></svg><strong>Тука се појавува твојот модел</strong><span>Опиши предмет лево или качи слика.</span></div></div>
+      <div class="empty" id="empty"><div><img class="biglogo" src="logo.png" alt="Model D" width="150" height="155"><strong>Тука се појавува твојот модел</strong><span>Опиши предмет лево или качи слика.</span></div></div>
       <div class="vfail" id="vfail" role="alert"></div>
       <div class="progress" id="prog" role="status" aria-live="polite">
         <div class="card">
