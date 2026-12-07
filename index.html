@@ -221,6 +221,7 @@ dialog .x{position:absolute;top:10px;right:10px}
 .okmsg:empty,.formerr:empty{min-height:0}
 #gBtn{min-height:44px;display:flex;justify-content:center}
 .shared{font-size:12.5px;color:var(--ink2);text-align:center}
+.row2>.btn{flex:1}
 
 @media (max-width:1180px){
   .work{grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(280px,340px)}
@@ -517,7 +518,11 @@ async function runChat() {
       if (d.auth_required) { state.history.pop(); inp.value = state.lastText; autosize(); openAuth('in', d.message); }
       else state.history.push({ role: 'assistant', content: d.message });
     }
-    else if (d.status === 'processing' && d.job_id) { state.history.push({ role: 'assistant', content: 'Правам модел.' }); startJob(d.job_id, d.stages); }
+    else if (d.status === 'processing' && d.job_id) {
+      if (d.understood) addMsg('ai', `Разбрав: ${d.understood}. Правам модел… (ако не е тоа, кликни „Откажи“ и опиши поинаку)`);
+      state.history.push({ role: 'assistant', content: 'Правам модел.' }); startJob(d.job_id, d.stages);
+      if (d.understood) $('#progSub').textContent = d.understood;
+    }
     else { addMsg('err', d.message || `Серверот врати грешка (${r.status}).`, runChat); setBusy(false); }
   } catch (e) {
     setTyping(false);
@@ -539,6 +544,7 @@ function startJob(jobId, stages, kind = 'text') {
   const st = stages && stages.length ? stages : (state.cfg.stages || []);
   renderSteps(st, 0); $('#progDetail').textContent = ''; $('#progTime').textContent = '0 s';
   $('#progTitle').textContent = 'Правам модел';
+  $('#progSub').textContent = 'Обично трае 1–3 минути. Не го затворај прозорецот.';
   setProgress(true);
   tick = setInterval(() => { $('#progTime').textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
   poll(state.job, st);
@@ -646,6 +652,7 @@ function renderSide() {
   // податоци од слајсер
   const supp = (r.checks.find(c => c.id === 'supports') || {}).detail || '';
   const dl = el('dl', { class: 'read' },
+    ...(r.subject ? [el('dt', { text: 'Предмет' }), el('dd', { text: r.subject })] : []),
     el('dt', { text: 'Димензии' }), el('dd', { text: st.dimensions_mm.join(' × ') + ' mm' + (st.dims_ok === true ? ' ✓ точно' : '') }),
     ...((st.requested_dims_mm || []).some(v => v) ? [el('dt', { text: 'Бараше' }), el('dd', { text: st.requested_dims_mm.map(v => v || '–').join(' × ') + ' mm' })] : []),
     ...(st.print_rotated ? [el('dt', { text: 'Положба за печат' }), el('dd', { text: (st.print_dims_mm || []).join(' × ') + ' mm (свртен)' })] : []),
@@ -679,8 +686,11 @@ function renderSide() {
     nodes.push(el('div', { class: 'sec' }, el('h3', { text: 'Фајлови за печатач' }), actions));
   }
 
-  const shareBtn = el('button', { type: 'button', class: 'btn ghost block', text: 'Сподели линк', onclick: () => shareModel(shareBtn) });
-  nodes.push(el('div', { class: 'sec' }, shareBtn, el('p', { class: 'shared', text: `Линкот важи ${state.cfg.model_ttl_days || 14} дена.` })));
+  const shareBtn = el('button', { type: 'button', class: 'btn ghost', text: 'Сподели линк', onclick: () => shareModel(shareBtn) });
+  const varBtn = el('button', { type: 'button', class: 'btn ghost', text: 'Нова варијанта', title: 'Направи го истиот предмет повторно (нов облик)', onclick: newVariant, disabled: state.busy || !state.history.length });
+  const visBad = (r.checks || []).some(c => c.id === 'subject' && c.ok === false);
+  nodes.push(el('div', { class: 'sec' }, el('div', { class: 'row2' }, shareBtn, varBtn),
+    el('p', { class: 'shared', text: visBad ? 'Ако моделот не личи на побараното, кликни „Нова варијанта“.' : `Линкот важи ${state.cfg.model_ttl_days || 14} дена.` })));
 
   // проверки
   const list = el('ul', { class: 'checks' }, r.checks.map(c => {
@@ -709,6 +719,15 @@ function renderSide() {
   nodes.push(fbBox);
   side.replaceChildren(...nodes);
 }
+function newVariant() {
+  if (state.busy || !state.result) return;
+  const lh = state.history[state.history.length - 1];
+  if (!state.history.length) { addMsg('ai', 'Опиши го предметот повторно во чатот.'); return; }
+  if (lh && lh.role === 'user') state.history.pop();
+  const text = 'Направи нова варијанта од истиот предмет, со истите мерки и намена.';
+  addMsg('me', text); state.history.push({ role: 'user', content: text }); state.lastText = text; state.retried = false;
+  runChat();
+}
 function hasSup(r) { return !!((r.supports && r.supports.length) || (r.support_discs && r.support_discs.length) || (r.support_cols && r.support_cols.length)); }
 function thumb(down) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -721,7 +740,7 @@ async function rate(v) {
   const r = state.result; if (!r) return;
   state.rated[r.model_id] = v; renderSide();
   try { await api('/api/feedback', { method: 'POST', body: { model_id: r.model_id, rating: v } }); } catch (_) {}
-  if (v === -1) addMsg('ai', 'Жал ми е. Пробај да го опишеш предметот поконкретно (изглед, големина, делови) и ќе пробам повторно. Твојата оценка му помага на системот да научи.');
+  if (v === -1) addMsg('ai', 'Жал ми е. Кликни „Нова варијанта“ за друг облик, или опиши го предметот поконкретно (изглед, делови, поза). Твојата оценка му помага на системот да научи.');
 }
 
 /* ---------- режим ---------- */
