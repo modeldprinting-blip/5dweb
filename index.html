@@ -45,6 +45,7 @@ a{color:inherit}
 .top{display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none}
 .brand svg{width:30px;height:30px;flex:none}
+.brandlogo{height:46px;width:auto;flex:none;display:block}
 .brand b{font:700 17px/1 var(--display);letter-spacing:-.01em}
 .brand small{display:block;color:var(--ink2);font-size:12px;margin-top:3px}
 .top .grow{flex:1}
@@ -257,7 +258,7 @@ dialog .x{position:absolute;top:10px;right:10px}
 <div class="app">
   <header class="top">
     <a class="brand" href="./" aria-label="Model D, почетна">
-      <svg viewBox="250 220 750 750" aria-hidden="true"><use href="#mark"/></svg>
+      <img class="brandlogo" src="logo.png" alt="" width="45" height="46">
       <span><b>Model D</b><small>3D печатење од опис, слика или скица</small></span>
     </a>
     <span class="grow"></span>
@@ -326,7 +327,7 @@ dialog .x{position:absolute;top:10px;right:10px}
   </div>
 
   <footer class="foot">
-    <span class="fbrand"><svg class="fm" viewBox="250 220 750 750" aria-hidden="true"><use href="#mark"/></svg>Model D</span><span>© <span id="yr"></span> <span data-site="company"></span></span>
+    <span class="fbrand"><img class="fm" src="logo.png" alt="" width="22" height="23" style="height:24px;width:auto;border-radius:0">Model D</span><span>© <span id="yr"></span> <span data-site="company"></span></span>
     <a href="privacy.html">Политика за приватност</a>
     <a href="terms.html">Услови за користење</a>
     <a id="mailLink" href="#"><span data-site="email"></span></a>
