@@ -142,6 +142,10 @@ a{color:inherit}
 .mat[aria-checked="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .mat .rec{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 7px}
 .why{margin:8px 0 0;font-size:13.5px;color:var(--ink2)}
+.colors{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px var(--panel)}
+.sw[aria-checked="true"]{border-color:var(--ink);transform:scale(1.08)}
+.colname{font-size:13px;color:var(--ink2);margin-top:6px}
 dl.read{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:14px}
 dl.read dt{color:var(--ink2)}
 dl.read dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -434,7 +438,8 @@ const store = {
 
 /* ---------- состојба ---------- */
 const DEFAULT_CONFIG = { materials: { PLA: { label: 'PLA', note: 'стандардна пластика', price_per_g: 1.5 }, PETG: { label: 'PETG', note: 'поиздржлива', price_per_g: 1.8 }, ABS: { label: 'ABS', note: 'отпорна на топлина', price_per_g: 1.7 }, TPU: { label: 'TPU', note: 'флексибилна', price_per_g: 2.6 } }, markup: 3, currency: 'ден.' };
-const state = { cfg: DEFAULT_CONFIG, mode: store.get('md_mode') === 'software' ? 'software' : 'full', history: [], busy: false, result: null, material: 'PLA', job: null, lastText: '', rated: {}, token: store.get('md_token') || '', user: null, retried: false };
+const COLORS = [['Бела','#f2f2ee'],['Црна','#1c1c1e'],['Сива','#8e9399'],['Црвена','#d42a2a'],['Портокалова','#f07a1a'],['Жолта','#f4c619'],['Зелена','#2e9e4f'],['Сина','#2457e6'],['Виолетова','#7d3fd6'],['Розова','#e86aa6'],['Кафеава','#7a4a2a'],['Златна','#c9a227']];
+const state = { color: 0, cfg: DEFAULT_CONFIG, mode: store.get('md_mode') === 'software' ? 'software' : 'full', history: [], busy: false, result: null, material: 'PLA', job: null, lastText: '', rated: {}, token: store.get('md_token') || '', user: null, retried: false };
 store.del = k => { try { localStorage.removeItem(k); } catch (_) {} };
 
 /* ---------- мрежа ---------- */
@@ -651,6 +656,12 @@ function renderSide() {
     grid.append(b);
   });
   matBox.append(grid, el('p', { class: 'why', text: `${r.recommended_material}: ${r.material_reason}` }));
+  const col = COLORS[state.color] || COLORS[0];
+  matBox.append(el('h3', { text: 'Боја', style: 'margin-top:14px' }),
+    el('div', { class: 'colors', role: 'radiogroup', 'aria-label': 'Боја' }, COLORS.map(([n, hex], i) =>
+      el('button', { type: 'button', class: 'sw', role: 'radio', title: n, 'aria-label': n, 'aria-checked': String(i === state.color), style: `background:${hex}`,
+        onclick: () => { state.color = i; viewer.setColor(hex); renderSide(); } }))),
+    el('p', { class: 'colname', text: `Избрана: ${col[0]}. Прегледот лево ја покажува бојата.` }));
   nodes.push(matBox);
 
   // податоци од слајсер
@@ -760,7 +771,7 @@ const orderDlg = $('#orderDlg'), orderForm = $('#orderForm'), orderDone = $('#or
 function openOrder() {
   const r = state.result; if (!r) return;
   const p = r.prices[state.material];
-  $('#orderSummary').textContent = `${state.material} · ${r.stats.dimensions_mm.join(' × ')} mm · ${fmtTime(r.stats.print_minutes)} · ${fmtMoney(p.price_mkd)} по парче${r.stats.is_estimate ? ' (проценка)' : ''}`;
+  $('#orderSummary').textContent = `${state.material} · ${(COLORS[state.color] || COLORS[0])[0]} боја · ${r.stats.dimensions_mm.join(' × ')} mm · ${fmtTime(r.stats.print_minutes)} · ${fmtMoney(p.price_mkd)} по парче${r.stats.is_estimate ? ' (проценка)' : ''}`;
   $('#oErr').textContent = ''; orderForm.hidden = false; orderDone.hidden = true;
   const u = state.user;
   if (u) {
@@ -781,7 +792,7 @@ orderForm.addEventListener('submit', async ev => {
   if (!$('#oConsent').checked) { err.textContent = 'За да нарачаш, потврди дека ја прифаќаш политиката за приватност.'; $('#oConsent').focus(); return; }
   const btn = $('#oSend'); btn.disabled = true; btn.textContent = 'Се праќа…';
   try {
-    const res = await api('/api/order', { method: 'POST', body: { model_id: r.model_id, material: state.material, customer_name: name, customer_contact: contact, service_mode: 'full', quantity: qty, note: $('#oNote').value, consent: true, total_price_mkd: r.prices[state.material].price_mkd * qty }, timeout: 30000 });
+    const res = await api('/api/order', { method: 'POST', body: { model_id: r.model_id, material: state.material, customer_name: name, customer_contact: contact, service_mode: 'full', quantity: qty, note: `Боја: ${(COLORS[state.color] || COLORS[0])[0]}` + ($('#oNote').value.trim() ? ' | ' + $('#oNote').value.trim() : ''), consent: true, total_price_mkd: r.prices[state.material].price_mkd * qty }, timeout: 30000 });
     const d = res.data || {};
     if (d.status === 'confirmed') {
       $('#oId').textContent = d.order_id; $('#oMsg').textContent = `Вкупно: ${fmtMoney(d.price_mkd)}. ${d.message || ''}`;
@@ -855,7 +866,7 @@ const viewer = (() => {
   const stageEl = $('.stage'), canvas = $('#cv'), vfail = $('#vfail');
   const tSup = $('#tSup'), tWire = $('#tWire'), tRot = $('#tRot');
   let THREE, STLLoader, BGU, scene, camera, renderer, controls, group, mesh, lines, clip, loading = null, anim = null;
-  let showSup = true, wire = false, rotate = !REDUCED, ok = false, pending = null;
+  let curColor = 0xf2f2ee, showSup = true, wire = false, rotate = !REDUCED, ok = false, pending = null;
 
   function fail(msg) { vfail.textContent = msg; vfail.classList.add('show'); }
   async function init() {
@@ -926,7 +937,7 @@ const viewer = (() => {
       try { geo = BGU.toCreasedNormals(geo, Math.PI / 5); } catch (_) { geo.computeVertexNormals(); }
       geo.computeBoundingBox();
       dispose();
-      mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9e5da, roughness: 0.52, metalness: 0.04, wireframe: wire, clippingPlanes: [clip] }));
+      mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: curColor, roughness: 0.52, metalness: 0.04, wireframe: wire, clippingPlanes: [clip] }));
       group.add(mesh);
       const discs = opts.discs || [], cols = opts.cols || [];
       if ((segs && segs.length) || discs.length || cols.length) {
@@ -985,7 +996,8 @@ const viewer = (() => {
   tWire.addEventListener('click', () => { wire = !wire; tWire.setAttribute('aria-pressed', String(wire)); if (mesh) mesh.material.wireframe = wire; });
   tRot.addEventListener('click', () => { rotate = !rotate; tRot.setAttribute('aria-pressed', String(rotate)); if (controls) controls.autoRotate = rotate; });
   tRot.setAttribute('aria-pressed', String(rotate));
-  return { init, show, clear };
+  function setColor(hex) { curColor = parseInt(hex.slice(1), 16); if (mesh) mesh.material.color.setHex(curColor); }
+  return { init, show, clear, setColor };
 })();
 
 /* ---------- ракување со влез ---------- */
